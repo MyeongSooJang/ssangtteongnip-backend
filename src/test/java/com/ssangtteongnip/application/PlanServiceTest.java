@@ -49,7 +49,7 @@ class PlanServiceTest {
     private static final Long PLAN_ID = 10L;
     private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
     private static final LocalDate TODAY = LocalDate.of(2026, 11, 25);
-    private static final String LINK = "https://github.com/ssangtteongnip/job-tracker";
+    private static final String LINK = "https://github.com/ssangtteongnip/ssangtteongnip-backend";
 
     @Mock PlanRepository planRepository;
     FakeFileStorage storage = new FakeFileStorage();

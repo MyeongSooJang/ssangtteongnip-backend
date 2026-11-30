@@ -21,7 +21,7 @@ class PlanRepositoryTest {
     private static final Long OWNER = 1L;
     private static final Long OTHER = 2L;
     private static final LocalDate TODAY = LocalDate.of(2026, 11, 25);
-    private static final String LINK = "https://github.com/ssangtteongnip/job-tracker";
+    private static final String LINK = "https://github.com/ssangtteongnip/ssangtteongnip-backend";
 
     @Autowired PlanJpaRepository planRepository;
     @Autowired EntityManager entityManager;
