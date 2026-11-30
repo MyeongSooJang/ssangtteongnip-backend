@@ -110,24 +110,6 @@ web  →  application  →  domain  ←  infrastructure
 - Redis: `docker run -d -p 6379:6379 redis:7`
 - 이메일 인증용 Gmail API 자격 증명과 파일 저장용 S3 버킷
 
-### 환경변수
-
-| 이름 | 필수 | 기본값 | 설명 |
-|---|---|---|---|
-| `PGHOST` `PGPORT` `PGDATABASE` | | `localhost` `5432` `ssangtteongnip` | PostgreSQL 접속 정보 |
-| `PGUSER` `PGPASSWORD` | | `postgres` `postgres` | PostgreSQL 계정 |
-| `REDIS_URL` | | `redis://localhost:6379` | 이메일 인증 코드 저장소 |
-| `JWT_SECRET` | ✅ | | JWT 서명 키 |
-| `JWT_EXPIRATION_MINUTES` | | `1440` | 토큰 만료 시간(분) |
-| `MAIL_FROM` | ✅ | | 발신 주소. Refresh Token을 발급한 Gmail 주소 |
-| `GMAIL_CLIENT_ID` `GMAIL_CLIENT_SECRET` `GMAIL_REFRESH_TOKEN` | ✅ | | Gmail API 자격 증명 (`gmail.send` 범위) |
-| `S3_BUCKET` | ✅ | | 파일·이미지 버킷 |
-| `AWS_REGION` | | `ap-northeast-2` | S3 리전. 자격 증명은 AWS SDK 기본 체인을 따릅니다 |
-| `S3_PRESIGN_TTL` | | `5m` | 다운로드 URL 유효 시간 |
-| `DART_API_KEY` | | 없음 | OpenDART 키. 없으면 기업 목록만 받지 않고 기동은 정상입니다 |
-
-`✅`가 붙은 항목은 기본값이 없어서 설정하지 않으면 기동에 실패합니다.
-
 ### 실행과 테스트
 
 ```bash
