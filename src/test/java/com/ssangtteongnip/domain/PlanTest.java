@@ -28,7 +28,7 @@ class PlanTest {
     private static final LocalDate TOMORROW = TODAY.plusDays(1);
     private static final LocalDate YESTERDAY = TODAY.minusDays(1);
     private static final LocalDateTime NOON = TODAY.atTime(12, 0);
-    private static final String LINK = "https://github.com/ssangtteongnip/job-tracker";
+    private static final String LINK = "https://github.com/ssangtteongnip/ssangtteongnip-backend";
 
     private final FakeFileStorage storage = new FakeFileStorage();
 

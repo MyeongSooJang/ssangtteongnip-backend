@@ -1,6 +1,6 @@
 ---
 name: market-research
-description: Use when asked to survey similar web/app services and decide what to improve or add ("시장조사", "경쟁 서비스", "비슷한 앱/웹", "뭐 추가하면 좋을지", "개선점", "지금 우리 웹에 필요한 것", "벤치마킹") for this job-tracker app.
+description: Use when asked to survey similar web/app services and decide what to improve or add ("시장조사", "경쟁 서비스", "비슷한 앱/웹", "뭐 추가하면 좋을지", "개선점", "지금 우리 웹에 필요한 것", "벤치마킹") for this ssangtteongnip app.
 ---
 
 # Market Research
