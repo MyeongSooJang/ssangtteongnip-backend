@@ -95,7 +95,7 @@ public class GmailMailSender implements MailSender {
         MimeMessage message = new MimeMessage(Session.getInstance(new Properties()));
         message.setFrom(new InternetAddress(from));
         message.setRecipient(Message.RecipientType.TO, new InternetAddress(email.value()));
-        message.setSubject("[Job Tracker] 이메일 인증 코드", StandardCharsets.UTF_8.name());
+        message.setSubject("[쌍떡잎] 이메일 인증 코드", StandardCharsets.UTF_8.name());
         message.setText("인증 코드: " + code.value() + "\n5분 안에 입력해주세요.", StandardCharsets.UTF_8.name());
         return message;
     }
