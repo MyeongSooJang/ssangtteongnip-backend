@@ -40,11 +40,6 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - 컨트롤러는 엔티티를 반환하지 않는다. 서비스가 트랜잭션 안에서 `XxxResponse`로 변환해 돌려준다. 다른 서비스가 쓰는 엔티티 조회는 `findById`, 컨트롤러용은 `findDetail`처럼 나눈다.
 - 이 규칙은 `ArchitectureTest`(ArchUnit)가 검사한다. 어기면 `./gradlew test`가 실패한다.
 
-### 계층별 책임
-
-- 서비스는 로직을 호출하는 layer 이다.
-- 로직을 수행하는 것은 도메인 layer에서 수행되며, domain 값을 꺼내서 service에서 처리하지 않는다.
-
 ## 동시성: 확인한 뒤 처리하지 않는다
 
 - 시도 횟수·쿨다운·중복 방지·일회성처럼 한도를 지키는 로직은 "읽고 판단한 뒤 갱신"으로 쓰지 않는다. 원자 연산(Redis `INCR`/`setIfAbsent`, DB 유니크 제약)을 **먼저** 실행하고 그 결과로 판단한다. 읽는 시점에는 동시 요청이 모두 같은 상태를 보기 때문이다.
