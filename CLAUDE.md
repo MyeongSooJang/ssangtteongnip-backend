@@ -76,9 +76,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## OOP 원칙 (코드 작성·수정 시 필수)
 
-코드를 작성하거나 수정하는 모든 요청(새 클래스/메서드, 리팩터링, 설계 제안)에서 `oop-principles` 스킬을 먼저 호출한다. 상세 기준, 사전 스캔 절차, 코드 예시는 스킬에 있다. 오브젝트(조영호) 기반이다.
+오브젝트(조영호) 기반이다. 항상 지킬 규칙은 `.claude/rules/`에 있고 `src/**/*.java`를 다룰 때 자동으로 적용된다.
 
-메서드를 새로 짓거나 이름·시그니처를 바꿀 때는 `making-method` 스킬도 함께 호출한다. 동사형 이름, `of`/`from` 지양, 대상이 드러나는 이름, 인자에 긴 식 금지 같은 네이밍 기준은 스킬에 있다.
+- `rules/java-oop.md`: 책임 배정, 엔티티, 분기·상속, 의존성, 추상화는 변형이 둘 이상일 때만
+- `rules/method-naming.md`: 동사형 이름, `of`/`from` 지양, 대상이 드러나는 이름, 인자에 긴 식 금지, 판단·변경 분리
+
+새 클래스·기능을 설계하거나 기존 코드를 리팩터링할 때는 `oop-principles` 스킬을 호출한다. 책임을 맡길 객체를 정하는 절차, 상황별 판단(`design-decisions.md`), 사전 스캔 절차(`legacy-scan.md`)가 있다.
 
 ### 코드 생성 규칙
 
