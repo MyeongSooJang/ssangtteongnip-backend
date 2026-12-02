@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 프로젝트 개요
 
-취업 활동(서류 제출 ~ 면접) 기록 관리용 Spring Boot 3.5 / Java 21 백엔드 (Gradle, JPA, PostgreSQL). 프론트엔드는 별도 저장소(Vercel 배포)이며, 설계 문서는 `docs/superpowers/specs/`, 구현 계획은 `docs/superpowers/plans/`에 둔다. `docs/`는 `docs/ERD.md`만 git에서 추적하고 나머지(`superpowers`, `incidents`, `ssm` 등)는 로컬 전용이다.
+취업 활동(서류 제출 ~ 면접) 기록 관리용 Spring Boot 3.5 / Java 21 백엔드 (Gradle, JPA, PostgreSQL). 프론트엔드는 별도 저장소(Vercel 배포)이며, 설계 문서와 구현 계획은 `docs/` 아래에 둔다. `docs/`는 `docs/ERD.md`만 git에서 추적하고 나머지(`incidents`, `ssm` 등)는 로컬 전용이다.
 
 ## 명령어
 
@@ -40,33 +40,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - 컨트롤러는 엔티티를 반환하지 않는다. 서비스가 트랜잭션 안에서 `XxxResponse`로 변환해 돌려준다. 다른 서비스가 쓰는 엔티티 조회는 `findById`, 컨트롤러용은 `findDetail`처럼 나눈다.
 - 이 규칙은 `ArchitectureTest`(ArchUnit)가 검사한다. 어기면 `./gradlew test`가 실패한다.
 
-### Spring Data JPA 메소드 이름
-
-- 파생 쿼리 이름이 **30자 이상**이거나, 조건이 **3개 이상**이거나, `OrderBy`가 붙으면 쓰지 않고 `@Query`와 의미 중심 이름으로 바꾼다. (예: `findInPeriod`, `findRatings`)
-- `@Query`는 `XxxJpaRepository`에 `@Override`로 둔다. 정렬·범위 포함 여부 같은 의미는 주석이 아니라 메소드 이름에 담고, 파라미터가 알려주는 정보(`ByCompanyId` 등)는 이름에 반복하지 않는다. (예: `findNewestRatedReviews(companyId)`)
-- 파라미터는 `@Param`으로 이름을 명시한다.
-- `@Query` 안에 클래스·enum의 전체 경로를 쓰지 않는다. 집계 결과는 `select new 경로(...)` 대신 `select a.x, count(a)`로 쓰고 반환 타입(record)에 맡기며(생성자 인자 순서와 같게, 별칭 없이), enum 값은 경로 없이 쓴다. (예: `a.status = RESUME_SUBMITTED`)
-- 기준 미만의 짧은 파생 쿼리(`findByUserIdAndStatus`)는 그대로 둔다.
-
 ### 계층별 책임
 
 - 서비스는 로직을 호출하는 layer 이다.
 - 로직을 수행하는 것은 도메인 layer에서 수행되며, domain 값을 꺼내서 service에서 처리하지 않는다.
-
-### 요청·응답 DTO
-
-- Service에 넘기는 값의 개수는 `userId`(토큰)와 URL 경로 값을 빼고 요청 본문 기준으로 센다.
-  - 본문 값이 2개 이상이면 컨트롤러가 받은 `XxxRequest`를 그대로 Service에 넘긴다. Service의 입력이므로 `application/service/request`에 둔다 (`application`이 `web`을 참조하면 안 된다).
-  - 본문 값이 1개면 컨트롤러가 꺼내서 값으로 넘긴다. 이 Request는 JSON 본문 모양을 받는 용도라 `web`에 둔다.
-- Request를 Service 입력용 객체(Command)로 다시 복사하지 않는다. API 모양과 Service 입력이 같은 동안 복사본은 매핑 코드와 필드 순서 실수만 늘린다. 둘이 실제로 달라질 때(중첩 구조, 여러 API가 같은 Service를 다른 모양으로 부를 때) 나눈다.
-- 생략 시 기본값은 Request의 compact 생성자에서 채운다. 컨트롤러가 아닌 곳에서 Request를 만들어도 Service가 받는 값이 같아야 하기 때문이다. 기본값 테스트는 서비스 테스트에 둔다.
-- Response는 Service가 만들어 반환하므로 `application/service/dto`에 둔다 (`web`이 `application`을 참조하는 방향만 허용).
-
-### 검증 위치
-
-- Request의 검증 어노테이션은 **입력이 깨졌는지**(빈 값, 길이, DB 컬럼 한도)만 본다.
-- 도메인 규칙(값의 범위, 형식, 날짜 조건, 상태 전이)은 엔티티·값 객체가 원본이다. 컨트롤러를 거치지 않는 경로도 같은 규칙을 지켜야 하기 때문이다. 같은 규칙을 Request에도 두는 것은 필드별 오류 메시지를 위한 선택이다.
-- 오늘 날짜가 필요한 규칙은 `@PastOrPresent` 같은 어노테이션 대신 도메인이 `Clock`으로 만든 `today`를 받아 검사한다.
 
 ## 동시성: 확인한 뒤 처리하지 않는다
 
@@ -76,23 +53,22 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## OOP 원칙 (코드 작성·수정 시 필수)
 
-코드를 작성하거나 수정하는 모든 요청(새 클래스/메서드, 리팩터링, 설계 제안)에서 `oop-principles` 스킬을 먼저 호출한다. 상세 기준, 사전 스캔 절차, 코드 예시는 스킬에 있다. 오브젝트(조영호) 기반이다.
+오브젝트(조영호) 기반이다. 항상 지킬 규칙은 `.claude/rules/`에 있고 `src/**/*.java`를 다룰 때 자동으로 적용된다.
 
-메서드를 새로 짓거나 이름·시그니처를 바꿀 때는 `making-method` 스킬도 함께 호출한다. 동사형 이름, `of`/`from` 지양, 대상이 드러나는 이름, 인자에 긴 식 금지 같은 네이밍 기준은 스킬에 있다.
+- `rules/java-oop.md`: 책임 배정, 엔티티, 분기·상속, 의존성, 추상화는 변형이 둘 이상일 때만
+- `rules/method-naming.md`: 동사형 이름, `of`/`from` 지양, 대상이 드러나는 이름, 인자에 긴 식 금지, 판단·변경 분리
+
+새 클래스·기능을 설계하거나 기존 코드를 리팩터링할 때는 `oop-principles` 스킬을 호출한다. 책임을 맡길 객체를 정하는 절차, 상황별 판단(`design-decisions.md`), 사전 스캔 절차(`legacy-scan.md`)가 있다.
 
 ### 코드 생성 규칙
 
 - 원칙에 어긋나는 설계를 발견하면 **코드 생성 전** 사용자에게 알리고 대안을 제시한다.
 - 원칙을 타협해야 하면 이유를 명시하고 사용자 승인을 받는다.
-- 행동이 없는 단순 CRUD/DTO는 캡슐화 원칙 적용 대상에서 제외한다.
-- 추상화(인터페이스·전략)는 **지금 확정된 변형이 둘 이상**일 때만 만든다. "나중에 붙일 수 있다"는 확정이 아니므로 현재 변형 하나만 구현하고, 그 판단을 가정으로 명시한다.
 
 ### 기존 코드 수정 시
 
 - 코드를 쓰기 **전에** 수정 대상과 연관 클래스(Service ↔ 엔티티·Repository, Controller ↔ Service·DTO)를 함께 읽고 사전 스캔을 한다. 위반(getter 판단, Service의 도메인 로직)이 있으면 코드 작성 전에 `📋 사전 스캔 결과`로 보고하고 확인을 받는다. 위반이 없으면 보고 없이 진행한다.
 - 기존 나쁜 구조(getter 남용, Service의 도메인 로직, String 상태값)를 답습하지 않는다. 리팩터링 후 추가하고 무엇을 왜 바꿨는지 한 줄로 고지한다.
-- 타입 분기 if/else에 새 타입 추가 요청이 오면 전략 패턴으로 전환 후 추가하고 고지한다.
-- `abstract class` 상속 구조에 `extends` 추가 요청이 오면 합성으로 전환 후 추가하고 고지한다.
 
 ## 주의사항
 
@@ -118,14 +94,4 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Hook으로 강제되는 규칙
 
-지침만으로는 놓칠 수 있어서, 아래 규칙은 `.claude/settings.json`의 Hook(`.claude/hooks/guard.cjs`)이 명령 실행 직전에 검사하고 어기면 **차단**한다.
-
-| 상황 | 검사 | 어기면 |
-|---|---|---|
-| `gh pr create` | 현재 커밋(HEAD)에 대한 `/security-review` 기록이 있는가 | 차단 (스킬을 실행한다) |
-| `gh pr merge` | PR 최신 커밋에 대한 `/security-review` 기록이 있는가 | 차단 |
-| 소스(`src/`, Gradle 설정)가 바뀐 `git commit`, `git push`, `gh pr create` | 현재 소스로 `./gradlew test`가 통과한 기록이 있는가 | 차단 (테스트를 다시 실행한다) |
-| `git commit`, `gh pr create` | `commit-and-pr-format` 스킬을 이 세션에서 실행했는가 | 스킬이 설치돼 있으면 차단, 없으면 알리기만 한다 |
-
-- **보안 리뷰는 커밋마다 유효하다.** 리뷰 뒤에 커밋이 하나라도 늘면(테스트·문서 커밋 포함) PR을 만들거나 머지하기 전에 `/security-review`를 다시 실행한다. 그래서 리뷰는 **마지막 커밋 뒤에** 돌린다. 위의 "인증·한도·중복 방지 코드는 PR 전에 `/code-review`(인증이면 `/security-review`)" 규칙과 함께 지킨다.
-- 훅을 수정하거나 동작을 검증할 때는 `.claude/hooks/CLAUDE.md`를 따른다.
+커밋·push·PR·머지 규칙 일부는 `.claude/hooks/guard.cjs`가 명령 실행 직전에 검사해 **차단**한다. 차단 규칙 표와 보안 리뷰 조건은 `.claude/hooks/CLAUDE.md`에 있다. 소스가 바뀐 PR은 마지막 커밋 뒤에 `/security-review`를 돌린다.

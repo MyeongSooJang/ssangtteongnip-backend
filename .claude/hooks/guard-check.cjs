@@ -56,6 +56,19 @@ function makeRepo(config = { mockFiles: MOCK, previewPort: null }) {
   }
 }
 
+const OK = 'BUILD SUCCESSFUL in 3s'
+const FAIL = 'BUILD FAILED in 3s'
+
+// 소스(src/)가 담긴 커밋이 있고 그 소스로 테스트가 통과한 저장소. 보안 리뷰 요구만 따로 확인하려고 쓴다.
+function makeSourceRepo() {
+  const repo = makeRepo()
+  repo.write('src/main/A.java', 'class A {}')
+  repo.stage()
+  git(repo.dir, 'commit', '-q', '-m', 'source')
+  repo.markTest('./gradlew test', OK)
+  return repo
+}
+
 test.after(() => {
   for (const dir of tmp) fs.rmSync(dir, { recursive: true, force: true })
 })
@@ -94,11 +107,21 @@ test('mock 파일이 추적되고 있으면 푸시할 수 없다', () => {
   assert.match(result.stderr, /추적/)
 })
 
-test('보안 리뷰 기록이 없으면 PR을 만들 수 없다', () => {
-  const repo = makeRepo()
+test('소스가 바뀐 브랜치는 보안 리뷰 기록이 없으면 PR을 만들 수 없다', () => {
+  const repo = makeSourceRepo()
   const result = repo.hook('gh pr create --title x')
   assert.equal(result.status, 2)
   assert.match(result.stderr, /보안 리뷰/)
+})
+
+test('문서·스킬·훅만 바뀐 브랜치는 보안 리뷰 없이 PR을 만들 수 있다', () => {
+  const repo = makeRepo()
+  repo.write('docs/a.md')
+  repo.write('.claude/skills/x/SKILL.md')
+  repo.write('CLAUDE.md')
+  repo.stage()
+  git(repo.dir, 'commit', '-q', '-m', 'docs')
+  assert.equal(repo.hook('gh pr create --title x').status, 0)
 })
 
 test('같은 커밋에 대한 보안 리뷰가 있으면 PR을 만들 수 있고, 남은 mock 파일은 지워진다', () => {
@@ -115,8 +138,8 @@ test('같은 커밋에 대한 보안 리뷰가 있으면 PR을 만들 수 있고
   assert.match(result.stdout, /삭제/)
 })
 
-test('보안 리뷰 뒤에 커밋이 바뀌면 다시 리뷰해야 한다', () => {
-  const repo = makeRepo()
+test('소스를 리뷰한 뒤 커밋이 바뀌면 다시 리뷰해야 한다', () => {
+  const repo = makeSourceRepo()
   repo.mark('security-review')
   repo.write('later.txt')
   git(repo.dir, 'add', '-A')
@@ -129,13 +152,13 @@ test('보안 리뷰 뒤에 커밋이 바뀌면 다시 리뷰해야 한다', () =
 })
 
 test('플러그인 접두사가 붙은 이름의 보안 리뷰도 기록된다', () => {
-  const repo = makeRepo()
+  const repo = makeSourceRepo()
   repo.mark('some-plugin:security-review')
   assert.equal(repo.hook('gh pr create').status, 0)
 })
 
 test('관련 없는 스킬은 보안 리뷰로 기록하지 않는다', () => {
-  const repo = makeRepo()
+  const repo = makeSourceRepo()
   repo.mark('code-review')
   assert.equal(repo.hook('gh pr create').status, 2)
 })
@@ -164,7 +187,7 @@ test('다른 저장소에서 실행하는 명령에는 이 저장소의 규칙�
 })
 
 test('cd로 옮겨 간 저장소를 기준으로 판단한다', () => {
-  const repo = makeRepo()
+  const repo = makeSourceRepo()
   const other = makeRepo()
   const toOther = repo.hook(`cd "${other.dir}" && gh pr create`)
   const toRepo = repo.hook(`cd "${repo.dir}" && gh pr create`, { cwd: other.dir })
@@ -228,9 +251,6 @@ test('npm run clean:mock 용 스크립트는 mock 파일이 있으면 지우고,
   assert.equal(repo.exists('mock-preview.html'), false)
   assert.match(second.stdout, /삭제할 mock 파일이 없습니다/)
 })
-
-const OK = 'BUILD SUCCESSFUL in 3s'
-const FAIL = 'BUILD FAILED in 3s'
 
 test('소스가 바뀐 커밋은 테스트 통과 기록이 없으면 차단된다', () => {
   const repo = makeRepo()
