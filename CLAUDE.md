@@ -51,24 +51,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - 이런 로직의 테스트는 순차 호출로 끝내지 않는다. "다른 요청이 이미 한도를 소진한 상태"를 Fake에 미리 만들고, 맞는 입력이 와도 거절되는지 확인한다.
 - 인증·한도·중복 방지 코드를 새로 쓰거나 바꾼 PR은 만들기 전에 `/code-review`(인증이면 `/security-review`도)를 실행한다. 쓴 사람의 가정과 분리된 눈으로 한 번 더 읽는다.
 
-## OOP 원칙 (코드 작성·수정 시 필수)
+## OOP 원칙
 
-오브젝트(조영호) 기반이다. 항상 지킬 규칙은 `.claude/rules/`에 있고 `src/**/*.java`를 다룰 때 자동으로 적용된다.
-
-- `rules/java-oop.md`: 책임 배정, 엔티티, 분기·상속, 의존성, 추상화는 변형이 둘 이상일 때만
-- `rules/method-naming.md`: 동사형 이름, `of`/`from` 지양, 대상이 드러나는 이름, 인자에 긴 식 금지, 판단·변경 분리
-
-새 클래스·기능을 설계하거나 기존 코드를 리팩터링할 때는 `oop-principles` 스킬을 호출한다. 책임을 맡길 객체를 정하는 절차, 상황별 판단(`design-decisions.md`), 사전 스캔 절차(`legacy-scan.md`)가 있다.
-
-### 코드 생성 규칙
-
-- 원칙에 어긋나는 설계를 발견하면 **코드 생성 전** 사용자에게 알리고 대안을 제시한다.
-- 원칙을 타협해야 하면 이유를 명시하고 사용자 승인을 받는다.
-
-### 기존 코드 수정 시
-
-- 코드를 쓰기 **전에** 수정 대상과 연관 클래스(Service ↔ 엔티티·Repository, Controller ↔ Service·DTO)를 함께 읽고 사전 스캔을 한다. 위반(getter 판단, Service의 도메인 로직)이 있으면 코드 작성 전에 `📋 사전 스캔 결과`로 보고하고 확인을 받는다. 위반이 없으면 보고 없이 진행한다.
-- 기존 나쁜 구조(getter 남용, Service의 도메인 로직, String 상태값)를 답습하지 않는다. 리팩터링 후 추가하고 무엇을 왜 바꿨는지 한 줄로 고지한다.
+Java 규칙(`java-oop.md`, `method-naming.md`)은 `.claude/rules/`에 있고 `src/**/*.java`를 다룰 때 자동으로 적용된다. 새 클래스·기능을 설계하거나, 리팩터링하거나, 기존 코드를 수정하기 전에는 `oop-principles` 스킬을 호출한다. 수정 전 사전 스캔 절차도 이 스킬에 있다.
 
 ## 주의사항
 
