@@ -7,7 +7,8 @@
 //  2. 커밋·PR 스킬: commit-and-pr-format 스킬이 설치돼 있으면, 이 세션에서 실행한 뒤에만 git commit / gh pr create를 허용한다.
 //     설치돼 있지 않으면 막지 않고 알리기만 한다(없는 스킬을 강제하면 모든 커밋이 영원히 막힌다).
 //  3. 테스트 통과: 소스(src/, Gradle 설정)가 바뀐 git commit / git push / gh pr create 전에 현재 소스로 ./gradlew test 가 통과한 기록이 있어야 한다.
-//  4. 보안 리뷰: gh pr create / gh pr merge 전에 현재 커밋(HEAD, 머지는 PR의 최신 커밋)에 대한 /security-review 기록이 있어야 한다.
+//  4. 보안 리뷰: 소스(src/, Gradle 설정)가 바뀐 PR만 대상이다. gh pr create / gh pr merge 전에 현재 커밋(HEAD, 머지는 PR의 최신 커밋)에 대한
+//     /security-review 기록이 있어야 한다. 문서·훅·스킬·설정만 바뀐 PR은 요구하지 않는다.
 //
 // 기록(마커)은 mark-skill.cjs(스킬)와 mark-test.cjs(테스트)가 실행 직후 .claude/.state/에 남긴다. 사용자가 직접 입력하는 `! 명령`은 이 훅을 거치지 않는다.
 const fs = require('fs')
@@ -120,6 +121,15 @@ function changedSources(flags, code) {
   }
 }
 
+// 머지할 PR에 담긴 소스 파일. PR의 파일 목록을 gh로 얻지 못하면 null을 돌려주고, 호출한 쪽이 소스가 바뀐 것으로 본다(막는 쪽이 안전하다).
+function prChangedSources(number) {
+  try {
+    return lines(run('gh', ['pr', 'diff', ...(number ? [number] : []), '--name-only'])).filter(isSourcePath)
+  } catch {
+    return null
+  }
+}
+
 // 소스가 바뀌었는데 현재 소스로 ./gradlew test 가 통과한 기록이 없으면 막는다. 기록은 mark-test.cjs가 남긴다.
 function testProblem(flags, code) {
   if (!changedSources(flags, code).length) return null
@@ -181,14 +191,17 @@ async function inspect(input, flags) {
     if (problem) problems.push(problem)
   }
 
-  // 4) 보안 리뷰
-  if (flags.prCreate) {
+  // 4) 보안 리뷰 (소스가 바뀐 PR만)
+  if (flags.prCreate && changedSources({ commit: false }, flags.code).length) {
     const problem = securityProblem(run('git', ['rev-parse', 'HEAD']), '현재 HEAD')
     if (problem) problems.push(problem)
   }
   if (flags.prMerge) {
-    const problem = securityProblem(prHeadSha(flags.prNumber), `PR${flags.prNumber ? ` #${flags.prNumber}` : ''}`)
-    if (problem) problems.push(problem)
+    const sources = prChangedSources(flags.prNumber)
+    if (sources === null || sources.length) {
+      const problem = securityProblem(prHeadSha(flags.prNumber), `PR${flags.prNumber ? ` #${flags.prNumber}` : ''}`)
+      if (problem) problems.push(problem)
+    }
   }
   return { problems, notes }
 }
