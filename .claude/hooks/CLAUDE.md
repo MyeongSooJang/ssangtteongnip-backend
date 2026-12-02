@@ -4,6 +4,7 @@
 
 ## 동작 방식
 
+- 보안 리뷰 기록은 소스(`isSourcePath`: `src/`·Gradle 설정)가 바뀐 PR에만 요구한다. `gh pr create`는 `origin/main` 대비 변경 파일로, `gh pr merge`는 `gh pr diff --name-only`로 판단하고 파일 목록을 얻지 못하면 소스가 바뀐 것으로 본다. 훅·스킬·문서 변경은 소스로 보지 않는다.
 - `/security-review` 직후 `mark-skill.cjs`가 "취약점이 없으면 묻지 말고 바로 push·PR, 있으면 멈추고 보고, 머지는 지시가 있을 때만"을 additionalContext로 상기시킨다. 훅은 리뷰 결과를 알 수 없어 강제가 아니라 안내다.
 - 스킬 실행 기록은 `mark-skill.cjs`(PostToolUse)가 `.claude/.state/`(git 제외)에 남긴다. 스킬을 **호출한** 사실만 기록하며, 리뷰 결과를 반영했는지는 확인하지 못한다.
 - 테스트 통과 기록은 `mark-test.cjs`(PostToolUse)가 `./gradlew test`·`check`·`build`가 `BUILD SUCCESSFUL`로 끝났을 때 소스 지문(`src/`·Gradle 설정 파일 내용의 해시)을 `.claude/.state/test-pass.json`에 남긴다. `guard.cjs`는 소스가 바뀐 `git commit`·`git push`·`gh pr create` 전에 현재 지문과 같은지 확인한다. 지문이라 테스트 → 커밋 → push 순서에서는 기록이 계속 유효하고, 소스를 고치면 다시 돌려야 하며, 문서·훅만 바뀐 커밋은 테스트 없이도 통과한다. 실패하면 기존 기록을 지운다. `--tests`·`-x test`·`--dry-run` 같은 부분 실행은 인정하지 않는다. 한계: `! 명령`으로 직접 돌린 테스트는 기록되지 않아 에이전트가 다시 돌려야 하고, 테스트가 실제로 의미 있는지는 확인하지 못한다.
