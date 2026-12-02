@@ -16,8 +16,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 - Swagger UI: `/swagger-ui.html`
 - DB 설정은 `application.yml`의 환경변수(`PG*`, Railway/Render 배포 기준)를 쓴다. `ddl-auto: update`이며 마이그레이션 도구는 없다.
-- 이메일 인증은 Redis와 Gmail API(HTTPS)를 쓴다. Render 무료 플랜이 SMTP 포트(25/465/587)를 막아서 SMTP는 쓰지 않는다. `GMAIL_REFRESH_TOKEN`은 `gmail.send` 범위이고 동의 화면이 프로덕션 게시 상태여야 만료되지 않는다. `MAIL_FROM`은 토큰을 발급한 Gmail 주소이며, `GMAIL_*`와 `MAIL_FROM`은 기본값이 없어 미설정 시 기동에 실패한다. 로컬 Redis는 `docker run -d -p 6379:6379 redis:7`.
-- 회사 이름 자동완성은 OpenDART 기업 목록(`DART_API_KEY`)을 `company_catalog` 테이블에 적재해 쓴다. 키는 선택이며 없으면 목록만 받지 않고 기동은 정상이다. 카탈로그가 비어 있으면 기동 후 1회, 이후 매주 일요일 07:30에 갱신한다. 운영은 `deploy/docker-compose.prod.yml`이 환경변수를 하나씩 넘기므로 새 환경변수는 `deploy/`의 compose·`.env.example`·`setup-server.sh`에도 함께 추가한다.
+- 이메일 인증은 Redis를 쓴다. 로컬 Redis는 `docker run -d -p 6379:6379 redis:7`.
+- 운영은 `deploy/docker-compose.prod.yml`이 환경변수를 하나씩 넘기므로 새 환경변수는 `deploy/`의 compose·`.env.example`·`setup-server.sh`에도 함께 추가한다.
 - 테스트 메서드명은 한글(`POST_applications_지원_건을_등록한다`) 스타일을 따른다.
 
 ## 아키텍처
@@ -40,35 +40,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - 컨트롤러는 엔티티를 반환하지 않는다. 서비스가 트랜잭션 안에서 `XxxResponse`로 변환해 돌려준다. 다른 서비스가 쓰는 엔티티 조회는 `findById`, 컨트롤러용은 `findDetail`처럼 나눈다.
 - 이 규칙은 `ArchitectureTest`(ArchUnit)가 검사한다. 어기면 `./gradlew test`가 실패한다.
 
-### 계층별 책임
-
-- 서비스는 로직을 호출하는 layer 이다.
-- 로직을 수행하는 것은 도메인 layer에서 수행되며, domain 값을 꺼내서 service에서 처리하지 않는다.
-
 ## 동시성: 확인한 뒤 처리하지 않는다
 
 - 시도 횟수·쿨다운·중복 방지·일회성처럼 한도를 지키는 로직은 "읽고 판단한 뒤 갱신"으로 쓰지 않는다. 원자 연산(Redis `INCR`/`setIfAbsent`, DB 유니크 제약)을 **먼저** 실행하고 그 결과로 판단한다. 읽는 시점에는 동시 요청이 모두 같은 상태를 보기 때문이다.
 - 이런 로직의 테스트는 순차 호출로 끝내지 않는다. "다른 요청이 이미 한도를 소진한 상태"를 Fake에 미리 만들고, 맞는 입력이 와도 거절되는지 확인한다.
 - 인증·한도·중복 방지 코드를 새로 쓰거나 바꾼 PR은 만들기 전에 `/code-review`(인증이면 `/security-review`도)를 실행한다. 쓴 사람의 가정과 분리된 눈으로 한 번 더 읽는다.
 
-## OOP 원칙 (코드 작성·수정 시 필수)
+## OOP 원칙
 
-오브젝트(조영호) 기반이다. 항상 지킬 규칙은 `.claude/rules/`에 있고 `src/**/*.java`를 다룰 때 자동으로 적용된다.
-
-- `rules/java-oop.md`: 책임 배정, 엔티티, 분기·상속, 의존성, 추상화는 변형이 둘 이상일 때만
-- `rules/method-naming.md`: 동사형 이름, `of`/`from` 지양, 대상이 드러나는 이름, 인자에 긴 식 금지, 판단·변경 분리
-
-새 클래스·기능을 설계하거나 기존 코드를 리팩터링할 때는 `oop-principles` 스킬을 호출한다. 책임을 맡길 객체를 정하는 절차, 상황별 판단(`design-decisions.md`), 사전 스캔 절차(`legacy-scan.md`)가 있다.
-
-### 코드 생성 규칙
-
-- 원칙에 어긋나는 설계를 발견하면 **코드 생성 전** 사용자에게 알리고 대안을 제시한다.
-- 원칙을 타협해야 하면 이유를 명시하고 사용자 승인을 받는다.
-
-### 기존 코드 수정 시
-
-- 코드를 쓰기 **전에** 수정 대상과 연관 클래스(Service ↔ 엔티티·Repository, Controller ↔ Service·DTO)를 함께 읽고 사전 스캔을 한다. 위반(getter 판단, Service의 도메인 로직)이 있으면 코드 작성 전에 `📋 사전 스캔 결과`로 보고하고 확인을 받는다. 위반이 없으면 보고 없이 진행한다.
-- 기존 나쁜 구조(getter 남용, Service의 도메인 로직, String 상태값)를 답습하지 않는다. 리팩터링 후 추가하고 무엇을 왜 바꿨는지 한 줄로 고지한다.
+Java 규칙(`java-oop.md`, `method-naming.md`)은 `.claude/rules/`에 있고 `src/**/*.java`를 다룰 때 자동으로 적용된다. 새 클래스·기능을 설계하거나, 리팩터링하거나, 기존 코드를 수정하기 전에는 `oop-principles` 스킬을 호출한다. 수정 전 사전 스캔 절차도 이 스킬에 있다.
 
 ## 주의사항
 
@@ -85,12 +65,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 - 작업을 시작하기 전에 항상 `git fetch origin --prune`으로 원격을 받고, 로컬 `main`이 `origin/main`보다 뒤처졌는지 확인한다. 뒤처졌으면 `git fetch origin main:main`으로 최신화한 뒤 그 `main`에서 브랜치를 딴다. 이미 있는 브랜치에서 이어 작업할 때도 `origin/main`과의 차이를 먼저 확인해, 뒤처졌으면 알리고 반영 방법을 정한다. 오래된 `main`이나 `CLAUDE.md`를 보고 작업하지 않기 위해서다.
 - 브랜치·커밋·PR·머지 방식과 형식은 프로젝트 `.claude/skills/commit-and-pr-format` 스킬을 따른다. 커밋·PR 작업 전에 스킬을 호출한다.
-- 브랜치의 목적(기능·리팩터링 한 건)이 끝나고 `./gradlew test`가 통과하면 별도 확인 없이 push·PR 생성까지 하고, 머지는 사용자가 지시하거나 확인한 뒤에 한다. 테스트가 실패하면 커밋/push하지 않는다.
-- PR은 브랜치당 1개다. 같은 목적에 딸린 문서·`CLAUDE.md`·스킬 수정은 그 브랜치에 커밋만 하고 별도 PR을 만들지 않는다.
-- 커밋 메시지에 `Co-Authored-By` 등 Claude 관련 attribution 줄을 넣지 않는다.
-- 작업 중 내용이 바뀔 때마다 그 자리에서 커밋한다. 특히 스킬을 만들거나 고칠 때는 초안, 테스트 후 수정 1회마다 각각 커밋하고, 본문에 "무엇이 잘못 나왔고 왜 바꿨는지"를 적는다. 끝난 뒤 한 번에 커밋하지 않는다. 문제가 자주 생기는 지점을 커밋 이력에서 찾아 개선하기 위해서다.
-- 엔티티(`@Entity`/`@Embeddable`)의 테이블·컬럼·관계를 바꾸면 같은 커밋에서 `docs/ERD.md`도 고친다. `.claude/hooks/erd-guard.py`가 엔티티 수정 시 알려주고, ERD 없이 엔티티만 커밋하려 하면 차단한다. `ddl-auto: update`는 컬럼 추가만 하므로 운영 DB에 직접 DDL이 필요한지도 함께 확인한다.
-- `fix` 커밋 본문에는 `원인:`, `영향:`, `놓친 이유:`, `재발 방지:`를 항목당 150자 이내로, 신입이 읽어도 이해되게 전문용어를 풀어 적는다. 항목이 없으면 `.claude/hooks/incident-report.py`가 커밋을 차단한다(상세는 `.claude/hooks/CLAUDE.md`).
+- 스킬을 만들거나 고칠 때는 초안, 테스트 후 수정 1회마다 각각 커밋하고, 본문에 "무엇이 잘못 나왔고 왜 바꿨는지"를 적는다. 문제가 자주 생기는 지점을 커밋 이력에서 찾아 개선하기 위해서다.
+- 엔티티(`@Entity`/`@Embeddable`)의 테이블·컬럼·관계를 바꾸면 같은 커밋에서 `docs/ERD.md`도 고친다(`erd-guard.py` 훅이 검사한다). `ddl-auto: update`는 컬럼 추가만 하므로 운영 DB에 직접 DDL이 필요한지도 함께 확인한다.
+- `fix` 커밋 본문의 사고 보고 항목은 `incident-report.py` 훅이 검사한다. 항목과 형식은 `.claude/hooks/CLAUDE.md`에 있다.
 
 ## Hook으로 강제되는 규칙
 
