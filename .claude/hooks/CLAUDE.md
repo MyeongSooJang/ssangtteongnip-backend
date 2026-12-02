@@ -1,6 +1,20 @@
 # 훅 작업 가이드
 
-`.claude/hooks/` 아래 파일을 수정하거나 훅 동작을 검증할 때만 필요한 내용이다. 루트 `CLAUDE.md`에는 차단 규칙 요약만 둔다.
+`.claude/hooks/` 아래 파일을 수정하거나 훅 동작을 검증할 때만 필요한 내용이다. 차단 규칙 표는 아래에 있고, 루트 `CLAUDE.md`에는 포인터만 둔다.
+
+## 차단 규칙
+
+지침만으로는 놓칠 수 있어서, 아래 규칙은 `.claude/settings.json`의 Hook(`.claude/hooks/guard.cjs`)이 명령 실행 직전에 검사하고 어기면 **차단**한다.
+
+| 상황 | 검사 | 어기면 |
+|---|---|---|
+| `gh pr create` (소스가 바뀐 PR만) | 현재 커밋(HEAD)에 대한 `/security-review` 기록이 있는가 | 차단 (스킬을 실행한다) |
+| `gh pr merge` (소스가 바뀐 PR만) | PR 최신 커밋에 대한 `/security-review` 기록이 있는가 | 차단 |
+| 소스(`src/`, Gradle 설정)가 바뀐 `git commit`, `git push`, `gh pr create` | 현재 소스로 `./gradlew test`가 통과한 기록이 있는가 | 차단 (테스트를 다시 실행한다) |
+| `git commit`, `gh pr create` | `commit-and-pr-format` 스킬을 이 세션에서 실행했는가 | 스킬이 설치돼 있으면 차단, 없으면 알리기만 한다 |
+
+- **보안 리뷰는 소스(`src/`, Gradle 설정)가 바뀐 PR에만 요구한다.** 문서·`CLAUDE.md`·rules·스킬·훅·설정만 바뀐 PR은 리뷰 없이 만들고 머지한다.
+- **보안 리뷰는 커밋마다 유효하다.** 소스가 바뀐 PR에서 리뷰 뒤에 커밋이 하나라도 늘면(테스트·문서 커밋 포함) PR을 만들거나 머지하기 전에 `/security-review`를 다시 실행한다. 그래서 리뷰는 **마지막 커밋 뒤에** 돌린다. 루트 CLAUDE.md "동시성" 절의 "인증·한도·중복 방지 코드는 PR 전에 `/code-review`(인증이면 `/security-review`)" 규칙과 함께 지킨다.
 
 ## 동작 방식
 
