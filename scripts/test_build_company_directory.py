@@ -30,6 +30,18 @@ class BuildDirectoryTest(unittest.TestCase):
 
         self.assertEqual([("한빛", 50)], [(c[0], c[3]) for c in companies])
 
+    def test_이름이_같으면_직원이_적어도_IT_회사를_남긴다(self):
+        companies = build_directory([
+            row("한빛", business_number="111111", code="515030", industry="도매업", employees=500),
+            row("한빛", business_number="222222", employees=5)])
+
+        self.assertEqual([(5, True)], [(c[3], c[4]) for c in companies])
+
+    def test_전각과_반각_괄호가_섞인_법인_표기도_뗀다(self):
+        companies = build_directory([row("경동건설(주）")])
+
+        self.assertEqual(["경동건설"], [c[0] for c in companies])
+
     def test_업종을_알_수_없으면_업종을_비운다(self):
         companies = build_directory([row("우아한형제들", code="999999", industry="BIZ_NO미존재사업장")])
 

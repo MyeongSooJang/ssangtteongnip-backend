@@ -30,7 +30,7 @@ EXPECTED_COLUMNS = {1: "사업장명", 2: "사업자등록번호", 3: "사업장
 # CompanyCatalogEntry.normalizeSearchText와 같은 규칙이어야 한다.
 CORPORATE_FORM = re.compile(r"\(주\)|㈜|주식회사")
 NON_SEARCHABLE = re.compile(r"[^0-9a-z가-힣]")
-DISPLAY_CORPORATE_FORM = re.compile(r"\(주\)|（주）|㈜|주식회사")
+DISPLAY_CORPORATE_FORM = re.compile(r"[(（]\s*주\s*[)）]|㈜|주식회사")
 
 
 def normalize_search_text(text):
@@ -58,13 +58,14 @@ def build_directory(rows):
             workplace["industry"] = " ".join(industry.split())
             workplace["industry_size"] = employees
 
-    # 이름이 같은 회사가 여럿이면 직원이 가장 많은 곳 하나만 남긴다.
-    largest = {}
+    # 이름이 같은 회사가 여럿이면 하나만 남긴다. IT 회사를 먼저, 그다음 직원이 많은 곳을 고른다.
+    chosen = {}
     for (search_name, _), workplace in workplaces.items():
-        if search_name not in largest or workplace["employees"] > largest[search_name]["employees"]:
-            largest[search_name] = workplace
+        current = chosen.get(search_name)
+        if current is None or (workplace["it"], workplace["employees"]) > (current["it"], current["employees"]):
+            chosen[search_name] = workplace
     return [(w["name"], search_name, w["industry"], w["employees"], w["it"])
-            for search_name, w in largest.items()]
+            for search_name, w in chosen.items()]
 
 
 def copy_field(value):
