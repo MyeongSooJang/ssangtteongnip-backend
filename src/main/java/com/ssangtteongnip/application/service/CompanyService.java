@@ -4,13 +4,17 @@ import com.ssangtteongnip.application.service.dto.CompanyResponse;
 import com.ssangtteongnip.application.service.dto.CompanyReviewResponse;
 import com.ssangtteongnip.application.service.request.CompanyRequest;
 import com.ssangtteongnip.domain.company.Company;
+import com.ssangtteongnip.domain.company.CompanyCatalogEntry;
+import com.ssangtteongnip.domain.company.CompanyCatalogRepository;
 import com.ssangtteongnip.domain.company.CompanyRepository;
+import com.ssangtteongnip.domain.company.RegisteredCompanies;
 import com.ssangtteongnip.domain.review.CompanyReviewRating;
 import com.ssangtteongnip.domain.review.CompanyReviewRatings;
 import com.ssangtteongnip.domain.review.ReviewRepository;
 import com.ssangtteongnip.global.exception.BusinessException;
 import com.ssangtteongnip.global.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,16 +27,28 @@ public class CompanyService {
 
     private final CompanyRepository companyRepository;
     private final ReviewRepository reviewRepository;
+    private final CompanyCatalogRepository catalogRepository;
 
     @Transactional
     public CompanyResponse register(CompanyRequest request) {
-        if (companyRepository.existsByName(request.name())) {
+        RegisteredCompanies registered = new RegisteredCompanies(companyRepository.findAll());
+        if (registered.contains(request.name())) {
             throw new BusinessException(ErrorCode.COMPANY_ALREADY_EXISTS);
         }
-        Company saved = companyRepository.save(
-                Company.create(request.name(), request.industry(), request.website())
-        );
+        Company company = Company.create(request.name(), request.industry(), request.website());
+        catalogRepository.findBySearchName(CompanyCatalogEntry.normalizeSearchText(request.name()))
+                .ifPresent(company::fillBlankIndustry);
+        Company saved = saveUnlessNameTaken(company);
         return CompanyResponse.attachRating(saved, CompanyReviewRating.none(saved.getId()));
+    }
+
+    // 다른 요청이 같은 이름을 먼저 등록했다면 저장 시점에 유니크 제약 위반이 나므로 중복 오류로 바꾼다.
+    private Company saveUnlessNameTaken(Company company) {
+        try {
+            return companyRepository.save(company);
+        } catch (DataIntegrityViolationException e) {
+            throw new BusinessException(ErrorCode.COMPANY_ALREADY_EXISTS);
+        }
     }
 
     public List<CompanyResponse> findAll() {

@@ -91,8 +91,8 @@ class CompanyControllerTest {
     @Test
     void 입력한_글자와_가까운_회사_후보를_조회한다() throws Exception {
         given(companyCatalogService.findCandidates("카카오")).willReturn(List.of(
-                new CompanyCandidateResponse("카카오", true, 7L),
-                new CompanyCandidateResponse("카카오뱅크", true, null)));
+                new CompanyCandidateResponse("카카오", 7L),
+                new CompanyCandidateResponse("카카오뱅크", null)));
 
         mockMvc.perform(get("/api/companies/candidates")
                         .param("keyword", "카카오")
@@ -100,7 +100,6 @@ class CompanyControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data[0].name").value("카카오"))
-                .andExpect(jsonPath("$.data[0].listed").value(true))
                 .andExpect(jsonPath("$.data[0].companyId").value(7))
                 .andExpect(jsonPath("$.data[1].companyId").doesNotExist());
     }

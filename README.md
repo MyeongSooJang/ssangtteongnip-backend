@@ -18,7 +18,7 @@
 ## 주요 기능
 
 1. **지원 현황 관리**: 서류 제출 → 면접 → 합격/불합격 상태를 관리하고, 지원 건별 일정과 면접(질문 기록 포함)을 등록합니다. 허용되지 않는 상태 전이는 도메인이 거절합니다.
-2. **회사 후기와 이름 자동완성**: 전형 후기·평점·면접 질문을 남기고, OpenDART 기업 목록으로 회사 이름을 자동완성합니다.
+2. **회사 후기와 이름 자동완성**: 전형 후기·평점·면접 질문을 남기고, 국민연금 가입 사업장 목록으로 회사 이름을 자동완성하고 업종을 채웁니다(`scripts/build_company_directory.py`로 분기마다 적재).
 3. **프로필과 파일**: 프로필, 이력서·포트폴리오·자격증 파일을 관리합니다. 파일은 S3에 저장하고 presigned URL로 내려줍니다.
 4. **계획과 학습 기록**: 취업 준비 계획의 달성 증빙·미달 사유와 날짜별 학습 내용·이미지를 기록합니다.
 5. **게시판**: 닉네임으로 글과 이미지를 올립니다.
@@ -31,7 +31,7 @@
 |---|---|
 | 언어·프레임워크 | Java 21, Spring Boot 3.5, Spring Security, Spring Data JPA, QueryDSL |
 | 데이터베이스 | PostgreSQL 18, Redis 7(이메일 인증 코드) |
-| 스토리지·외부 연동 | AWS S3(파일·이미지), Gmail API(인증 메일), OpenDART(기업 목록) |
+| 스토리지·외부 연동 | AWS S3(파일·이미지), Gmail API(인증 메일) |
 | 인프라 | AWS EC2, ECR, Docker Compose, Caddy(HTTPS 리버스 프록시) |
 | 배포 | GitHub Actions CI/CD. 테스트 → 이미지 빌드 → ECR 푸시 → SSM으로 EC2 배포. AWS 인증은 GitHub OIDC |
 | 테스트·품질 | JUnit 5, ArchUnit, JaCoCo, PIT(뮤테이션 테스트) |
@@ -53,7 +53,6 @@ flowchart LR
 
     App --> S3[(AWS S3)]
     App --> Gmail[Gmail API]
-    App --> DART[OpenDART]
 ```
 
 - 앱, PostgreSQL, Redis, Caddy가 EC2 한 대에서 Docker Compose로 함께 실행됩니다.

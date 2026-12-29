@@ -5,6 +5,8 @@ import com.ssangtteongnip.application.service.dto.CompanyResponse;
 import com.ssangtteongnip.application.service.dto.CompanyReviewResponse;
 import com.ssangtteongnip.application.service.request.CompanyRequest;
 import com.ssangtteongnip.domain.company.Company;
+import com.ssangtteongnip.domain.company.CompanyCatalogEntry;
+import com.ssangtteongnip.domain.company.CompanyCatalogRepository;
 import com.ssangtteongnip.domain.company.CompanyRepository;
 import com.ssangtteongnip.domain.jobapplication.JobApplication;
 import com.ssangtteongnip.domain.jobapplication.JobApplicationStatus;
@@ -19,6 +21,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -39,6 +42,7 @@ class CompanyServiceTest {
 
     @Mock CompanyRepository companyRepository;
     @Mock ReviewRepository reviewRepository;
+    @Mock CompanyCatalogRepository catalogRepository;
     @InjectMocks CompanyService companyService;
 
     private JobApplication applicationOf(Company company) {
@@ -53,7 +57,6 @@ class CompanyServiceTest {
 
     @Test
     void 새로운_회사는_입력한_정보로_등록된다() {
-        given(companyRepository.existsByName("카카오")).willReturn(false);
         given(companyRepository.save(any(Company.class))).willAnswer(i -> i.getArgument(0));
 
         CompanyResponse registered = companyService.register(new CompanyRequest("카카오", "IT", "https://kakao.com"));
@@ -66,8 +69,28 @@ class CompanyServiceTest {
     }
 
     @Test
-    void 이미_등록된_회사는_다시_등록할_수_없다() {
-        given(companyRepository.existsByName("카카오")).willReturn(true);
+    void 업종_없이_등록하면_카탈로그의_업종이_채워진다() {
+        given(catalogRepository.findBySearchName("카카오"))
+                .willReturn(Optional.of(CompanyCatalogEntry.create("카카오", "정보 제공업", 10, true)));
+        given(companyRepository.save(any(Company.class))).willAnswer(i -> i.getArgument(0));
+
+        CompanyResponse registered = companyService.register(new CompanyRequest("(주)카카오", null, null));
+
+        assertThat(registered.industry()).isEqualTo("정보 제공업");
+    }
+
+    @Test
+    void 다른_요청이_같은_이름을_먼저_저장했으면_중복_오류다() {
+        given(companyRepository.save(any(Company.class))).willThrow(new DataIntegrityViolationException("unique"));
+
+        assertErrorCode(
+                () -> companyService.register(new CompanyRequest("카카오", "IT", null)),
+                ErrorCode.COMPANY_ALREADY_EXISTS);
+    }
+
+    @Test
+    void 표기만_다른_이름의_회사는_다시_등록할_수_없다() {
+        given(companyRepository.findAll()).willReturn(List.of(Company.create("(주)카카오", null, null)));
 
         assertErrorCode(
                 () -> companyService.register(new CompanyRequest("카카오", "IT", "https://kakao.com")),

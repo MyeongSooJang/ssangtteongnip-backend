@@ -15,16 +15,13 @@ class CompanyCatalogRepositoryTest {
 
     @Autowired CompanyCatalogJpaRepository catalogRepository;
 
-    private int corpCodeSeq = 0;
-
-    private void save(String name, String engName, boolean listed) {
-        String corpCode = String.format("%08d", ++corpCodeSeq);
-        catalogRepository.saveAndFlush(CompanyCatalogEntry.create(corpCode, name, engName, listed));
+    private void save(String name, int employeeCount, boolean itRelated) {
+        catalogRepository.saveAndFlush(CompanyCatalogEntry.create(name, null, employeeCount, itRelated));
     }
 
     private void saveSameKeywordCompanies(String keyword, int count) {
         for (int i = 0; i < count; i++) {
-            save(keyword + i, null, true);
+            save(keyword + i, 1, true);
         }
     }
 
@@ -35,42 +32,27 @@ class CompanyCatalogRepositoryTest {
 
     @Test
     void 정확_일치가_접두어_일치보다_접두어_일치가_부분_일치보다_먼저_나온다() {
-        save("대한카카오", null, true);
-        save("카카오뱅크", null, true);
-        save("카카오", null, false);
+        save("대한카카오", 1000, true);
+        save("카카오뱅크", 100, true);
+        save("카카오", 1, false);
 
         assertThat(search("카카오")).containsExactly("카카오", "카카오뱅크", "대한카카오");
     }
 
     @Test
-    void 같은_순위에서는_상장사가_먼저_나온다() {
-        save("카카오페이", null, false);
-        save("카카오뱅크", null, true);
+    void 같은_순위에서는_직원이_적어도_IT_회사가_먼저_나온다() {
+        save("카카오식품", 1000, false);
+        save("카카오랩", 5, true);
 
-        assertThat(search("카카오")).containsExactly("카카오뱅크", "카카오페이");
+        assertThat(search("카카오")).containsExactly("카카오랩", "카카오식품");
     }
 
     @Test
-    void 같은_순위와_상장_여부면_짧은_이름이_먼저_나온다() {
-        save("카카오엔터테인먼트", null, true);
-        save("카카오게임", null, true);
+    void 같은_순위의_IT_회사는_직원이_많은_순이다() {
+        save("카카오랩", 5, true);
+        save("카카오페이", 500, true);
 
-        assertThat(search("카카오")).containsExactly("카카오게임", "카카오엔터테인먼트");
-    }
-
-    @Test
-    void 영문명으로도_찾는다() {
-        save("NAVER", "NAVER Corp.", true);
-        save("삼성전자", "SAMSUNG ELECTRONICS CO.,LTD", true);
-
-        assertThat(search("naver")).containsExactly("NAVER");
-    }
-
-    @Test
-    void 법인_형태와_공백은_무시하고_찾는다() {
-        save("주식회사 우아한형제들", null, false);
-
-        assertThat(search("(주) 우아한")).containsExactly("주식회사 우아한형제들");
+        assertThat(search("카카오")).containsExactly("카카오페이", "카카오랩");
     }
 
     @Test
@@ -81,9 +63,9 @@ class CompanyCatalogRepositoryTest {
     }
 
     @Test
-    void 일치하는_회사가_없으면_빈_목록이다() {
-        save("카카오", null, true);
+    void 검색용_이름이_같은_회사를_찾는다() {
+        save("카카오", 1, true);
 
-        assertThat(search("쿠팡")).isEmpty();
+        assertThat(catalogRepository.findBySearchName("카카오")).map(CompanyCatalogEntry::getName).contains("카카오");
     }
 }

@@ -9,14 +9,14 @@ import java.text.Normalizer;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
-// 회사 이름 자동완성을 위한 공개 기업 목록(DART)의 한 줄이다. 사용자가 등록한 회사(Company)와는 별개다.
+// 회사 이름 자동완성을 위한 국민연금 가입 사업장 목록의 한 줄이다. 사용자가 등록한 회사(Company)와는 별개다.
+// 행은 앱이 만들지 않고 scripts/build_company_directory.py가 만든 SQL로 적재한다.
 @Entity
-@Table(name = "company_catalog")
+@Table(name = "company_directory")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class CompanyCatalogEntry {
 
-    private static final Pattern FINANCIAL_VEHICLE = Pattern.compile("유동화전문|사모투자|투자조합|제\\d+차");
     private static final Pattern CORPORATE_FORM = Pattern.compile("\\(주\\)|㈜|주식회사");
     private static final Pattern NON_SEARCHABLE = Pattern.compile("[^0-9a-z가-힣]");
 
@@ -24,48 +24,33 @@ public class CompanyCatalogEntry {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, unique = true, length = 8)
-    private String corpCode;
-
     @Column(nullable = false)
     private String name;
 
-    private String engName;
-
-    @Column(nullable = false)
+    @Column(nullable = false, unique = true)
     private String searchName;
 
-    private String searchEngName;
+    private String industry;
 
     @Column(nullable = false)
-    private boolean listed;
+    private int employeeCount;
 
-    public static CompanyCatalogEntry create(String corpCode, String name, String engName, boolean listed) {
+    @Column(nullable = false)
+    private boolean itRelated;
+
+    public static CompanyCatalogEntry create(String name, String industry, int employeeCount, boolean itRelated) {
         CompanyCatalogEntry entry = new CompanyCatalogEntry();
-        entry.corpCode = corpCode;
-        entry.reviseInfo(name, engName, listed);
+        entry.name = name;
+        entry.searchName = normalizeSearchText(name);
+        entry.industry = industry;
+        entry.employeeCount = employeeCount;
+        entry.itRelated = itRelated;
         return entry;
-    }
-
-    public void reviseInfo(String name, String engName, boolean listed) {
-        this.name = name;
-        this.engName = engName;
-        this.searchName = normalizeSearchText(name);
-        this.searchEngName = normalizeSearchText(engName);
-        this.listed = listed;
-    }
-
-    public void reviseInfo(CompanyCatalogEntry latest) {
-        reviseInfo(latest.name, latest.engName, latest.listed);
-    }
-
-    // 유동화전문회사·사모펀드처럼 취업 대상이 아닌 금융 목적 법인이거나, 한글·영문·숫자가 없어 검색할 수 없는 이름이면 false다.
-    public boolean isJobTarget() {
-        return searchName != null && !FINANCIAL_VEHICLE.matcher(name).find();
     }
 
     // 전각 문자를 반각으로 맞추고 법인 형태, 공백, 기호를 지운 뒤 소문자로 바꾼다. 사용자가 입력한 검색어도 같은 규칙으로 맞춘다.
     // 지원하지 않는 문자(%, _ 포함)가 지워지므로 LIKE 검색어에 그대로 쓸 수 있다. 남는 글자가 없으면 null이다.
+    // 적재 스크립트(scripts/build_company_directory.py)도 같은 규칙으로 search_name을 만든다.
     public static String normalizeSearchText(String text) {
         if (text == null) {
             return null;

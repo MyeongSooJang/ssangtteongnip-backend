@@ -14,13 +14,12 @@ public interface CompanyCatalogJpaRepository extends JpaRepository<CompanyCatalo
     @Query("""
             select e from CompanyCatalogEntry e
             where e.searchName like concat('%', :keyword, '%')
-               or e.searchEngName like concat('%', :keyword, '%')
             order by case
                          when e.searchName = :keyword then 0
                          when e.searchName like concat(:keyword, '%') then 1
                          else 2
                      end,
-                     e.listed desc, length(e.searchName), e.searchName
+                     e.itRelated desc, e.employeeCount desc, e.searchName
             limit 10
             """)
     List<CompanyCatalogEntry> findClosestTenMatches(@Param("keyword") String keyword);
