@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -22,7 +23,7 @@ public class CompanyCatalogService {
     private final CompanyCatalogRepository catalogRepository;
     private final CompanyRepository companyRepository;
 
-    // 카탈로그에 없는 등록 회사를 먼저, 이어서 입력한 글자와 가까운 카탈로그 회사를 준다. 등록된 회사는 companyId를 함께 준다.
+    // 정확, 접두어, 부분 일치 순으로 주고, 같은 순위에서는 카탈로그에 없는 등록 회사를 먼저 둔다. 등록된 회사는 companyId를 함께 준다.
     public List<CompanyCandidateResponse> findCandidates(String keyword) {
         String searchText = CompanyCatalogEntry.normalizeSearchText(keyword);
         if (searchText == null) {
@@ -38,6 +39,8 @@ public class CompanyCatalogService {
                     return CompanyCandidateResponse.attachCompanyId(entry, companyId);
                 });
         return Stream.concat(unlisted, listed)
+                .sorted(Comparator.comparingInt(
+                        candidate -> CompanyCatalogEntry.rankMatch(searchText, candidate.name())))
                 .limit(MAX_CANDIDATES)
                 .toList();
     }

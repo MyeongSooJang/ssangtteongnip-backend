@@ -51,7 +51,7 @@ class CompanyCatalogServiceTest {
     }
 
     @Test
-    void 카탈로그에_없는_등록_회사를_먼저_보여주고_10건까지만_반환한다() {
+    void 같은_순위에서는_카탈로그에_없는_등록_회사를_먼저_보여주고_10건까지만_반환한다() {
         List<CompanyCatalogEntry> tenMatches = IntStream.range(0, 10).mapToObj(i -> entry("카카오" + i)).toList();
         given(catalogRepository.findClosestTenMatches("카카오")).willReturn(tenMatches);
         given(companyRepository.findAll()).willReturn(List.of(registeredCompany(7L, "카카오랩")));
@@ -60,6 +60,16 @@ class CompanyCatalogServiceTest {
 
         assertThat(candidates).hasSize(10).first()
                 .isEqualTo(new CompanyCandidateResponse("카카오랩", 7L));
+    }
+
+    @Test
+    void 부분_일치하는_등록_회사는_정확_일치하는_카탈로그_회사보다_뒤에_온다() {
+        given(catalogRepository.findClosestTenMatches("카카오")).willReturn(List.of(entry("카카오")));
+        given(companyRepository.findAll()).willReturn(List.of(registeredCompany(7L, "대한카카오")));
+
+        List<CompanyCandidateResponse> candidates = service.findCandidates("카카오");
+
+        assertThat(candidates).extracting(CompanyCandidateResponse::name).containsExactly("카카오", "대한카카오");
     }
 
     @Test

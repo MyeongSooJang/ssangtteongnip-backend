@@ -31,6 +31,7 @@ import java.util.Optional;
 
 import static com.ssangtteongnip.support.ErrorCodeAssertions.assertErrorCode;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
@@ -81,11 +82,20 @@ class CompanyServiceTest {
 
     @Test
     void 다른_요청이_같은_이름을_먼저_저장했으면_중복_오류다() {
-        given(companyRepository.save(any(Company.class))).willThrow(new DataIntegrityViolationException("unique"));
+        given(companyRepository.save(any(Company.class))).willThrow(new DataIntegrityViolationException("Unique index violation"));
 
         assertErrorCode(
                 () -> companyService.register(new CompanyRequest("카카오", "IT", null)),
                 ErrorCode.COMPANY_ALREADY_EXISTS);
+    }
+
+    @Test
+    void 중복이_아닌_제약_위반은_중복_오류로_바꾸지_않는다() {
+        given(companyRepository.save(any(Company.class)))
+                .willThrow(new DataIntegrityViolationException("value too long"));
+
+        assertThatThrownBy(() -> companyService.register(new CompanyRequest("카카오", "IT", null)))
+                .isInstanceOf(DataIntegrityViolationException.class);
     }
 
     @Test

@@ -14,11 +14,13 @@ import com.ssangtteongnip.domain.review.ReviewRepository;
 import com.ssangtteongnip.global.exception.BusinessException;
 import com.ssangtteongnip.global.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
+import org.springframework.core.NestedExceptionUtils;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Locale;
 
 @Service
 @RequiredArgsConstructor
@@ -47,7 +49,12 @@ public class CompanyService {
         try {
             return companyRepository.save(company);
         } catch (DataIntegrityViolationException e) {
-            throw new BusinessException(ErrorCode.COMPANY_ALREADY_EXISTS);
+            // companies의 유니크 제약은 이름 두 개뿐이다. 길이 초과 같은 다른 위반은 그대로 던진다.
+            String cause = NestedExceptionUtils.getMostSpecificCause(e).getMessage();
+            if (cause != null && cause.toLowerCase(Locale.ROOT).contains("unique")) {
+                throw new BusinessException(ErrorCode.COMPANY_ALREADY_EXISTS);
+            }
+            throw e;
         }
     }
 

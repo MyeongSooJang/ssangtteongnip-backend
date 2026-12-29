@@ -29,6 +29,12 @@ class RegisteredCompaniesTest {
         assertThat(registered.contains(name)).isTrue();
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"메인라인ジャパン", "메인&라인", "메인라인."})
+    void 기호나_다른_문자가_더_있으면_다른_회사다(String name) {
+        assertThat(registered.contains(name)).isFalse();
+    }
+
     @Test
     void 이름이_다르면_등록되지_않은_회사다() {
         assertThat(registered.contains("메인라인소프트")).isFalse();

@@ -1,6 +1,6 @@
 import unittest
 
-from build_company_directory import build_directory, copy_field, normalize_search_text
+from build_company_directory import build_directory, check_header, copy_field, normalize_search_text
 
 
 def row(name, business_number="120814", code="722000", industry="응용 소프트웨어 개발 및 공급업",
@@ -43,9 +43,20 @@ class BuildDirectoryTest(unittest.TestCase):
         self.assertEqual(["응용 소프트웨어 개발 및 공급업"], [c[2] for c in companies])
 
     def test_탈퇴_사업장과_일용직_등록은_뺀다(self):
-        companies = build_directory([row("폐업", status="2"), row("창원기전/일용/공사")])
+        companies = build_directory([
+            row("폐업", status="2"), row("창원기전/일용/공사"),
+            row("대련건설<건설일용>도로 공사"), row("삼아에코빌-<일용>설비공사"), row("경서/건설일용관리")])
 
         self.assertEqual([], companies)
+
+    def test_이름에_일용이라는_글자만_있는_회사는_남긴다(self):
+        companies = build_directory([row("윤일용내과의원"), row("비오리테일용현지점")])
+
+        self.assertEqual(2, len(companies))
+
+    def test_원본의_컬럼_구성이_다르면_멈춘다(self):
+        with self.assertRaises(SystemExit):
+            check_header(["자료생성년월", "다른컬럼"])
 
     def test_검색용_이름은_법인_형태와_공백과_기호를_지운다(self):
         self.assertEqual("abc코리아", normalize_search_text("㈜ ＡＢＣ 코리아."))

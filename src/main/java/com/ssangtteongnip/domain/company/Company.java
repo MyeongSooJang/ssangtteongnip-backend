@@ -5,7 +5,10 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+import java.text.Normalizer;
 import java.time.LocalDateTime;
+import java.util.Locale;
+import java.util.regex.Pattern;
 
 @Entity
 @Table(name = "companies",
@@ -15,6 +18,7 @@ import java.time.LocalDateTime;
 public class Company {
 
     public static final String UNIQUE_NAME_KEY_CONSTRAINT = "uk_companies_name_key";
+    private static final Pattern CORPORATE_FORM_AND_SPACE = Pattern.compile("\\(주\\)|주식회사|\\s");
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -43,9 +47,17 @@ public class Company {
 
     public void reviseInfo(String name, String industry, String website) {
         this.name = name;
-        this.nameKey = CompanyCatalogEntry.normalizeSearchText(name);
+        this.nameKey = toNameKey(name);
         this.industry = industry;
         this.website = website;
+    }
+
+    // 같은 회사인지 판단하는 값이다. 법인 형태, 공백, 대소문자, 전각·반각 차이만 무시한다.
+    // 검색용 정규화와 달리 기호와 다른 문자는 남겨서 'C&C'와 'CC'처럼 다른 회사를 구분한다.
+    public static String toNameKey(String name) {
+        String compatible = Normalizer.normalize(name, Normalizer.Form.NFKC).toLowerCase(Locale.ROOT);
+        String key = CORPORATE_FORM_AND_SPACE.matcher(compatible).replaceAll("");
+        return key.isEmpty() ? name : key;
     }
 
     // 업종을 적지 않았으면 카탈로그의 업종을 쓴다. 직접 적은 업종은 바꾸지 않는다.

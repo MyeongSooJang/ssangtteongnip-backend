@@ -22,7 +22,10 @@ IT_INDUSTRY_CODES = {
 }
 UNKNOWN_INDUSTRY_CODES = {"999999", "000000"}
 REGISTERED = "1"
-DAILY_WORKER_MARK = "일용"  # 건설 현장별 일용직 등록이라 회사가 아니다.
+# 건설 현장별 일용직 등록 표기다. 회사가 아니다. '윤일용내과'처럼 이름에 글자만 들어간 곳은 남긴다.
+DAILY_WORKER_MARK = re.compile(r"건설\s*일용|일용\s*(직|근로|현장|관리)|[<\[/(（_-]\s*일용|일용\s*[>\]/)）]")
+EXPECTED_COLUMNS = {1: "사업장명", 2: "사업자등록번호", 3: "사업장가입상태코드",
+                    13: "사업장업종코드", 14: "사업장업종코드명", 18: "가입자수"}
 
 # CompanyCatalogEntry.normalizeSearchText와 같은 규칙이어야 한다.
 CORPORATE_FORM = re.compile(r"\(주\)|㈜|주식회사")
@@ -42,7 +45,7 @@ def build_directory(rows):
         name, business_number, status = row[1], row[2], row[3]
         code, industry, employees = row[13], row[14], int(row[18] or 0)
         search_name = normalize_search_text(name)
-        if status != REGISTERED or DAILY_WORKER_MARK in name or not search_name:
+        if status != REGISTERED or DAILY_WORKER_MARK.search(name) or not search_name:
             continue
         workplace = workplaces.setdefault((search_name, business_number), {
             "name": DISPLAY_CORPORATE_FORM.sub("", name).strip(),
@@ -74,6 +77,8 @@ def copy_field(value):
 
 
 def write_sql(companies, out):
+    # 한국어 Windows의 psql은 기본 인코딩이 UTF-8이 아니다.
+    out.write("SET client_encoding = 'UTF8';\n")
     out.write("BEGIN;\n")
     out.write("TRUNCATE company_directory RESTART IDENTITY;\n")
     out.write("COPY company_directory (name, search_name, industry, employee_count, it_related) FROM stdin;\n")
@@ -88,10 +93,18 @@ def write_sql(companies, out):
     out.write("ANALYZE company_directory;\n")
 
 
+def check_header(header):
+    """원본의 컬럼 구성이 바뀌면 엉뚱한 값을 적재하지 않고 멈춘다."""
+    for index, column in EXPECTED_COLUMNS.items():
+        if len(header) <= index or not header[index].startswith(column):
+            sys.exit(f"{index + 1}번째 컬럼이 {column}이 아니다. 원본 파일을 확인한다.")
+
+
 def main(source, target):
-    with open(source, encoding="cp949", errors="replace", newline="") as file:
+    # 인코딩이 다르면 깨진 이름을 적재하지 않고 여기서 실패한다.
+    with open(source, encoding="cp949", newline="") as file:
         rows = csv.reader(file)
-        next(rows)
+        check_header(next(rows))
         companies = build_directory(rows)
     # 원본이 잘못됐을 때 적재 SQL이 기존 목록을 비우지 않게 한다.
     if not companies:

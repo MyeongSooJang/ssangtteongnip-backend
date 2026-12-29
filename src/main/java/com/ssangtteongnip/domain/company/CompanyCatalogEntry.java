@@ -17,6 +17,8 @@ import java.util.regex.Pattern;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class CompanyCatalogEntry {
 
+    public static final int NO_MATCH = 3;
+
     private static final Pattern CORPORATE_FORM = Pattern.compile("\\(주\\)|㈜|주식회사");
     private static final Pattern NON_SEARCHABLE = Pattern.compile("[^0-9a-z가-힣]");
 
@@ -59,5 +61,17 @@ public class CompanyCatalogEntry {
         String withoutForm = CORPORATE_FORM.matcher(compatible.toLowerCase(Locale.ROOT)).replaceAll("");
         String normalized = NON_SEARCHABLE.matcher(withoutForm).replaceAll("");
         return normalized.isEmpty() ? null : normalized;
+    }
+
+    // 이름이 검색어와 가까운 정도다. 정확 일치 0, 접두어 일치 1, 부분 일치 2, 일치하지 않으면 NO_MATCH다.
+    public static int rankMatch(String searchText, String name) {
+        String target = normalizeSearchText(name);
+        if (target == null || !target.contains(searchText)) {
+            return NO_MATCH;
+        }
+        if (target.equals(searchText)) {
+            return 0;
+        }
+        return target.startsWith(searchText) ? 1 : 2;
     }
 }
