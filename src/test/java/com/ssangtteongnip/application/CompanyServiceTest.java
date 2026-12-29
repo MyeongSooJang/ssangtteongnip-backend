@@ -176,6 +176,24 @@ class CompanyServiceTest {
     }
 
     @Test
+    void 업종을_바꾸면_바뀐_회사_정보를_반환한다() {
+        Company company = Company.create("카카오", "정보 제공업", null);
+        given(companyRepository.findById(1L)).willReturn(Optional.of(company));
+        given(reviewRepository.findRating(1L)).willReturn(Optional.empty());
+
+        CompanyResponse response = companyService.changeIndustry(1L, "메신저 운영");
+
+        assertThat(response.industry()).isEqualTo("메신저 운영");
+    }
+
+    @Test
+    void 존재하지_않는_회사의_업종은_바꿀_수_없다() {
+        given(companyRepository.findById(1L)).willReturn(Optional.empty());
+
+        assertErrorCode(() -> companyService.changeIndustry(1L, "메신저"), ErrorCode.COMPANY_NOT_FOUND);
+    }
+
+    @Test
     void 회사의_후기는_직무와_지원_결과를_담아_작성자_정보_없이_준다() {
         Company company = Company.create("카카오", "IT", "https://kakao.com");
         JobApplication application = applicationOf(company);

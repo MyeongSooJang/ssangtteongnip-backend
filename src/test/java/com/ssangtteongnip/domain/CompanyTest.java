@@ -28,6 +28,24 @@ class CompanyTest {
     }
 
     @Test
+    void 업종을_바꾸면_앞뒤_공백을_떼고_저장한다() {
+        Company company = Company.create("카카오", "정보 제공업", null);
+
+        company.changeIndustry("  메신저 '카카오톡' 운영 ");
+
+        assertThat(company.getIndustry()).isEqualTo("메신저 '카카오톡' 운영");
+    }
+
+    @Test
+    void 빈_업종으로_바꾸면_업종을_지운다() {
+        Company company = Company.create("카카오", "정보 제공업", null);
+
+        company.changeIndustry("   ");
+
+        assertThat(company.getIndustry()).isNull();
+    }
+
+    @Test
     void 업종이_비어_있으면_카탈로그_업종을_채운다() {
         Company company = Company.create("카카오", " ", null);
 

@@ -45,6 +45,12 @@ public class CompanyController {
         return ApiResponse.ok(companyService.findDetail(id));
     }
 
+    @PatchMapping("/{id}/industry")
+    public ApiResponse<CompanyResponse> changeIndustry(@PathVariable Long id,
+                                                       @RequestBody @Valid CompanyIndustryRequest request) {
+        return ApiResponse.ok(companyService.changeIndustry(id, request.industry()));
+    }
+
     @GetMapping("/{id}/reviews")
     public ApiResponse<List<CompanyReviewResponse>> findReviews(@PathVariable Long id) {
         return ApiResponse.ok(companyService.findReviews(id));

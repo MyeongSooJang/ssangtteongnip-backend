@@ -52,6 +52,11 @@ public class Company {
         this.website = website;
     }
 
+    // 업종 칸에는 업종명이나 무엇을 하는 회사인지 적는다. 비워서 보내면 지운다.
+    public void changeIndustry(String industry) {
+        this.industry = industry.isBlank() ? null : industry.strip();
+    }
+
     // 같은 회사인지 판단하는 값이다. 법인 형태, 공백, 대소문자, 전각·반각 차이만 무시한다.
     // 검색용 정규화와 달리 기호와 다른 문자는 남겨서 'C&C'와 'CC'처럼 다른 회사를 구분한다.
     public static String toNameKey(String name) {
