@@ -66,6 +66,9 @@ public class Company {
 
     // 한쪽 이름이 다른 쪽으로 시작하면 비슷한 이름이다. '버터소프트'와 '버터소프트(Buttersoft)'가 해당한다.
     public boolean hasSimilarName(String otherName) {
+        if (hasSameName(otherName)) {
+            return true;
+        }
         String searchName = CompanyCatalogEntry.normalizeSearchText(name);
         String otherSearchName = CompanyCatalogEntry.normalizeSearchText(otherName);
         if (searchName == null || otherSearchName == null) {

@@ -61,6 +61,7 @@ class RegisteredApplicationsTest {
     @ParameterizedTest
     @CsvSource({
             "카카오, 카카오, 서버, 2026-10-03",
+            "楽天, 楽天, 서버, 2026-10-03",
             "버터소프트(Buttersoft), 버터소프트, 서버, 2026-10-02",
             "오픈서베이, 오픈서, 서버, 2026-10-02",
             "아크로퓨처, 아크로퓨쳐, 백엔드, 2026-10-02"
@@ -123,6 +124,42 @@ class RegisteredApplicationsTest {
                 .containsExactly(PostingMatchType.NEW, PostingMatchType.LINKABLE, PostingMatchType.LINKABLE);
         assertThat(matches.get(1).application()).isSameAs(second);
         assertThat(matches.get(2).application()).isSameAs(first);
+    }
+
+    @Test
+    void 직무가_다른_공고가_먼저_와도_직무가_같은_공고에_연결한다() {
+        RegisteredApplications registered = new RegisteredApplications(List.of(manual("카카오")));
+
+        List<PostingMatch> matches = registered.matchPostings(List.of(
+                posting("카카오", "프론트엔드", APPLIED_DATE, "200"), posting("카카오", "백엔드", APPLIED_DATE, "100")));
+
+        assertThat(matches).extracting(PostingMatch::type)
+                .containsExactly(PostingMatchType.NEW, PostingMatchType.LINKABLE);
+    }
+
+    @Test
+    void 같은_공고가_두_번_있어도_지원_건_하나에만_연결한다() {
+        RegisteredApplications registered = new RegisteredApplications(List.of(
+                manual("카카오"), manual("카카오", "백엔드", APPLIED_DATE.minusMonths(1), JobSite.SARAMIN)));
+
+        List<PostingMatch> matches = registered.matchPostings(List.of(
+                posting("카카오", "백엔드", APPLIED_DATE, "100"),
+                posting("카카오", "백엔드", APPLIED_DATE.minusMonths(1), "100")));
+
+        assertThat(matches.get(1).application()).isSameAs(matches.get(0).application());
+    }
+
+    @Test
+    void 확인할_기록은_회사_이름이_같고_지원일이_가까운_것을_고른다() {
+        JobApplication similarName = manual("카카오뱅크", "서버", APPLIED_DATE, JobSite.SARAMIN);
+        JobApplication farDate = manual("카카오", "서버", APPLIED_DATE.minusMonths(2), JobSite.SARAMIN);
+        JobApplication closeDate = manual("카카오", "서버", APPLIED_DATE.minusDays(1), JobSite.SARAMIN);
+        RegisteredApplications registered = new RegisteredApplications(List.of(similarName, farDate, closeDate));
+
+        PostingMatch match = registered.matchPostings(List.of(posting("카카오", "백엔드", APPLIED_DATE, "100"))).getFirst();
+
+        assertThat(match.type()).isEqualTo(PostingMatchType.REVIEW);
+        assertThat(match.application()).isSameAs(closeDate);
     }
 
     @Test

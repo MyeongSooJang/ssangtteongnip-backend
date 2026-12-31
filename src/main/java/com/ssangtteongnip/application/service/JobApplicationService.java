@@ -73,11 +73,14 @@ public class JobApplicationService {
     // 직접 입력한 지원 건에 공고를 연결해, 같은 공고가 다시 등록되지 않게 한다.
     @Transactional
     public JobApplicationResponse linkPosting(Long userId, Long id, PostingLinkRequest request) {
-        JobApplication application = findById(userId, id);
+        findById(userId, id);
         String postingKey = JobApplication.toPostingKey(request.jobSite(), request.postingId());
-        int linked = executeUnlessPostingTaken(() -> jobApplicationRepository.linkPosting(id, userId, postingKey));
-        if (linked == 0) {
-            throw new BusinessException(ErrorCode.POSTING_ALREADY_LINKED);
+        int linked = executeUnlessPostingTaken(() -> 
+                jobApplicationRepository.linkPosting(id, userId, request.jobSite(), postingKey));
+        JobApplication application = findById(userId, id);
+        // 응답을 받지 못해 같은 공고를 다시 연결한 요청은 성공으로 본다.
+        if (linked == 0 && !application.isLinked(postingKey)) {
+            throw new BusinessException(ErrorCode.POSTING_NOT_LINKABLE);
         }
         return JobApplicationResponse.convert(application);
     }

@@ -327,16 +327,29 @@ class JobApplicationServiceTest {
     @Test
     void 다른_요청이_먼저_연결한_지원이면_연결_오류다() {
         givenManualApplication(7L);
-        given(jobApplicationRepository.linkPosting(10L, 7L, "SARAMIN:100")).willReturn(0);
+        given(jobApplicationRepository.linkPosting(10L, 7L, JobSite.SARAMIN, "SARAMIN:100")).willReturn(0);
 
         assertErrorCode(() -> jobApplicationService.linkPosting(7L, 10L, new PostingLinkRequest(JobSite.SARAMIN, "100")),
-                ErrorCode.POSTING_ALREADY_LINKED);
+                ErrorCode.POSTING_NOT_LINKABLE);
+    }
+
+    @Test
+    void 이미_같은_공고가_연결되어_있으면_다시_연결해도_성공한다() {
+        given(jobApplicationRepository.findById(10L)).willReturn(Optional.of(JobApplication.createFromPosting(7L,
+                Company.create("카카오", "IT", null), "백엔드", LocalDate.of(2026, 11, 1), JobSite.SARAMIN, "100", null,
+                ResumeView.NOT_VIEWED)));
+        given(jobApplicationRepository.linkPosting(10L, 7L, JobSite.SARAMIN, "SARAMIN:100")).willReturn(0);
+
+        JobApplicationResponse response =
+                jobApplicationService.linkPosting(7L, 10L, new PostingLinkRequest(JobSite.SARAMIN, "100"));
+
+        assertThat(response.position()).isEqualTo("백엔드");
     }
 
     @Test
     void 이미_등록된_공고를_연결하면_중복_오류다() {
         givenManualApplication(7L);
-        given(jobApplicationRepository.linkPosting(10L, 7L, "SARAMIN:100")).willThrow(
+        given(jobApplicationRepository.linkPosting(10L, 7L, JobSite.SARAMIN, "SARAMIN:100")).willThrow(
                 new DataIntegrityViolationException("violates unique constraint \"uk_applications_posting\""));
 
         assertErrorCode(() -> jobApplicationService.linkPosting(7L, 10L, new PostingLinkRequest(JobSite.SARAMIN, "100")),

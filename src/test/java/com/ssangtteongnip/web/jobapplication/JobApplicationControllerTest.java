@@ -439,12 +439,12 @@ class JobApplicationControllerTest {
     @Test
     void 이미_공고가_연결된_지원이면_409를_반환한다() throws Exception {
         given(jobApplicationService.linkPosting(eq(1L), eq(10L), any()))
-                .willThrow(new BusinessException(ErrorCode.POSTING_ALREADY_LINKED));
+                .willThrow(new BusinessException(ErrorCode.POSTING_NOT_LINKABLE));
 
         mockMvc.perform(patch("/api/applications/10/posting").header("Authorization", BEARER)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"jobSite\": \"SARAMIN\", \"postingId\": \"100\"}"))
                 .andExpect(status().isConflict())
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("POSTING_ALREADY_LINKED")));
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("POSTING_NOT_LINKABLE")));
     }
 }

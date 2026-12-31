@@ -10,6 +10,7 @@ import lombok.NoArgsConstructor;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.Objects;
 
 @Entity
@@ -107,12 +108,16 @@ public class JobApplication {
     }
 
     public boolean isFromPosting(AppliedPosting posting) {
-        return posting.toPostingKey().equals(postingKey);
+        return isLinked(posting.toPostingKey());
+    }
+
+    public boolean isLinked(String postingKey) {
+        return postingKey.equals(this.postingKey);
     }
 
     // 직접 입력한 이 지원 건이 구직 사이트의 지원 내역과 같은 지원인지 판단한다.
     public boolean isSameApplication(AppliedPosting posting) {
-        return canLinkPosting(posting) && company.hasSameName(posting.companyName()) && isAppliedOnSameDate(posting);
+        return canLinkPosting(posting) && hasSameCompany(posting) && isAppliedOnSameDate(posting);
     }
 
     // 같은 지원일 수 있지만 확실하지 않은 경우다. 지원일을 다르게 적었거나 회사 이름의 표기가 다를 때 해당한다.
@@ -124,7 +129,18 @@ public class JobApplication {
                 || (isAppliedOnSameDate(posting) && hasSamePosition(posting));
     }
 
-    public boolean isAppliedOnSameDate(AppliedPosting posting) {
+    public boolean hasSameCompany(AppliedPosting posting) {
+        return company.hasSameName(posting.companyName());
+    }
+
+    // 지원일을 모르면 가장 먼 것으로 본다.
+    public long countDaysApart(AppliedPosting posting) {
+        return appliedDate == null
+                ? Long.MAX_VALUE
+                : Math.abs(ChronoUnit.DAYS.between(appliedDate, posting.appliedDate()));
+    }
+
+    private boolean isAppliedOnSameDate(AppliedPosting posting) {
         return posting.appliedDate().equals(appliedDate);
     }
 

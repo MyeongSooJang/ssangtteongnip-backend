@@ -169,7 +169,7 @@ class JobApplicationRepositoryTest {
     void 공고를_연결하면_같은_공고를_다시_저장할_수_없다() {
         JobApplication manual = save("백엔드 개발자", DEADLINE);
 
-        assertThat(jobApplicationRepository.linkPosting(manual.getId(), USER_ID, "SARAMIN:100")).isEqualTo(1);
+        assertThat(jobApplicationRepository.linkPosting(manual.getId(), USER_ID, JobSite.SARAMIN, "SARAMIN:100")).isEqualTo(1);
 
         assertThatThrownBy(() -> saveFromPosting(USER_ID, JobSite.SARAMIN, "100"))
                 .isInstanceOf(DataIntegrityViolationException.class);
@@ -178,9 +178,9 @@ class JobApplicationRepositoryTest {
     @Test
     void 다른_요청이_먼저_공고를_연결했으면_바꾸지_않는다() {
         JobApplication manual = save("백엔드 개발자", DEADLINE);
-        jobApplicationRepository.linkPosting(manual.getId(), USER_ID, "SARAMIN:100");
+        jobApplicationRepository.linkPosting(manual.getId(), USER_ID, JobSite.SARAMIN, "SARAMIN:100");
 
-        assertThat(jobApplicationRepository.linkPosting(manual.getId(), USER_ID, "SARAMIN:200")).isZero();
+        assertThat(jobApplicationRepository.linkPosting(manual.getId(), USER_ID, JobSite.SARAMIN, "SARAMIN:200")).isZero();
 
         em.clear();
         assertThat(jobApplicationRepository.findById(manual.getId()).orElseThrow().getPostingKey())
@@ -191,7 +191,25 @@ class JobApplicationRepositoryTest {
     void 다른_사용자의_지원에는_공고를_연결할_수_없다() {
         JobApplication manual = save("백엔드 개발자", DEADLINE);
 
-        assertThat(jobApplicationRepository.linkPosting(manual.getId(), OTHER_USER_ID, "SARAMIN:100")).isZero();
+        assertThat(jobApplicationRepository.linkPosting(manual.getId(), OTHER_USER_ID, JobSite.SARAMIN, "SARAMIN:100")).isZero();
+    }
+
+    @Test
+    void 다른_사이트에서_지원한_기록에는_공고를_연결할_수_없다() {
+        JobApplication manual = save("백엔드 개발자", DEADLINE);
+
+        assertThat(jobApplicationRepository.linkPosting(manual.getId(), USER_ID, JobSite.WANTED, "WANTED:100")).isZero();
+    }
+
+    @Test
+    void 사이트를_모르던_지원에_공고를_연결하면_사이트도_기록한다() {
+        JobApplication manual = jobApplicationRepository.save(
+                JobApplication.create(USER_ID, company, "백엔드 개발자", LocalDate.of(2026, 10, 1)));
+
+        jobApplicationRepository.linkPosting(manual.getId(), USER_ID, JobSite.SARAMIN, "SARAMIN:100");
+
+        assertThat(jobApplicationRepository.findById(manual.getId()).orElseThrow().getJobSite())
+                .isEqualTo(JobSite.SARAMIN);
     }
 
     @Test
@@ -199,7 +217,7 @@ class JobApplicationRepositoryTest {
         saveFromPosting(USER_ID, JobSite.SARAMIN, "100");
         JobApplication manual = save("백엔드 개발자", DEADLINE);
 
-        assertThatThrownBy(() -> jobApplicationRepository.linkPosting(manual.getId(), USER_ID, "SARAMIN:100"))
+        assertThatThrownBy(() -> jobApplicationRepository.linkPosting(manual.getId(), USER_ID, JobSite.SARAMIN, "SARAMIN:100"))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
