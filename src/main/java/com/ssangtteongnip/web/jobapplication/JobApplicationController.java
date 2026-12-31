@@ -3,8 +3,10 @@ package com.ssangtteongnip.web.jobapplication;
 import com.ssangtteongnip.application.service.JobApplicationService;
 import com.ssangtteongnip.application.service.dto.JobApplicationResponse;
 import com.ssangtteongnip.application.service.dto.JobSiteStatisticsResponse;
+import com.ssangtteongnip.application.service.dto.PostingMatchResponse;
 import com.ssangtteongnip.application.service.request.JobApplicationRequest;
 import com.ssangtteongnip.application.service.request.PostingApplicationRequest;
+import com.ssangtteongnip.application.service.request.PostingLinkRequest;
 import com.ssangtteongnip.domain.jobapplication.JobApplicationStatus;
 import com.ssangtteongnip.global.response.ApiResponse;
 import jakarta.validation.Valid;
@@ -36,6 +38,20 @@ public class JobApplicationController {
     public ApiResponse<JobApplicationResponse> registerFromPosting(@AuthenticationPrincipal Long userId,
                                                 @RequestBody @Valid PostingApplicationRequest request) {
         return ApiResponse.ok(jobApplicationService.registerFromPosting(userId, request));
+    }
+
+    // 브라우저 확장이 지원 내역을 가져오기 전에 기존 지원 건과 비교한다. 저장하지 않는다.
+    @PostMapping("/from-posting/matches")
+    public ApiResponse<List<PostingMatchResponse>> matchPostings(@AuthenticationPrincipal Long userId,
+                                                @RequestBody @Valid PostingMatchesRequest request) {
+        return ApiResponse.ok(jobApplicationService.matchPostings(userId, request.postings()));
+    }
+
+    @PatchMapping("/{id}/posting")
+    public ApiResponse<JobApplicationResponse> linkPosting(@AuthenticationPrincipal Long userId,
+                                                   @PathVariable Long id,
+                                                   @RequestBody @Valid PostingLinkRequest request) {
+        return ApiResponse.ok(jobApplicationService.linkPosting(userId, id, request));
     }
 
     @GetMapping

@@ -4,12 +4,14 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ssangtteongnip.application.service.JobApplicationService;
 import com.ssangtteongnip.application.service.dto.JobApplicationResponse;
 import com.ssangtteongnip.application.service.dto.JobSiteStatisticsResponse;
+import com.ssangtteongnip.application.service.dto.PostingMatchResponse;
 import com.ssangtteongnip.application.service.request.JobApplicationRequest;
 import com.ssangtteongnip.application.service.request.PostingApplicationRequest;
 import com.ssangtteongnip.domain.company.Company;
 import com.ssangtteongnip.domain.jobapplication.JobApplication;
 import com.ssangtteongnip.domain.jobapplication.JobApplicationStatus;
 import com.ssangtteongnip.domain.jobapplication.JobSite;
+import com.ssangtteongnip.domain.jobapplication.PostingMatchType;
 import com.ssangtteongnip.domain.jobapplication.ResumeView;
 import com.ssangtteongnip.domain.user.TokenProvider;
 import com.ssangtteongnip.global.config.SecurityConfig;
@@ -366,7 +368,7 @@ class JobApplicationControllerTest {
     @Test
     void 공고에서_읽은_지원을_등록하면_201과_지원_건을_반환한다() throws Exception {
         PostingApplicationRequest expected = new PostingApplicationRequest("(주)카카오", "백엔드 개발자",
-                LocalDate.of(2026, 11, 1), JobSite.SARAMIN, "55886795", LocalDate.of(2026, 11, 30));
+                LocalDate.of(2026, 11, 1), JobSite.SARAMIN, "55886795", LocalDate.of(2026, 11, 30), ResumeView.NOT_VIEWED);
         given(jobApplicationService.registerFromPosting(1L, expected))
                 .willReturn(JobApplicationResponse.convert(sampleApplication()));
 
@@ -406,5 +408,43 @@ class JobApplicationControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(postingBody("55886795"))))
                 .andExpect(status().isUnauthorized());
+    }
+
+    private String matchesBody(String postingId) {
+        return """
+                {"postings": [{"companyName": "카카오", "position": "백엔드", "appliedDate": "2026-10-02",
+                               "jobSite": "SARAMIN", "postingId": "%s"}]}
+                """.formatted(postingId);
+    }
+
+    @Test
+    void 지원_내역을_비교하면_분류_결과를_반환한다() throws Exception {
+        given(jobApplicationService.matchPostings(eq(1L), any())).willReturn(java.util.List.of(
+                new PostingMatchResponse(JobSite.SARAMIN, "100", PostingMatchType.NEW, null)));
+
+        mockMvc.perform(post("/api/applications/from-posting/matches").header("Authorization", BEARER)
+                        .contentType(MediaType.APPLICATION_JSON).content(matchesBody("100")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].postingId").value("100"))
+                .andExpect(jsonPath("$.data[0].type").value("NEW"));
+    }
+
+    @Test
+    void 비교할_내역_중_하나라도_공고_번호가_없으면_400을_반환한다() throws Exception {
+        mockMvc.perform(post("/api/applications/from-posting/matches").header("Authorization", BEARER)
+                        .contentType(MediaType.APPLICATION_JSON).content(matchesBody(" ")))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void 이미_공고가_연결된_지원이면_409를_반환한다() throws Exception {
+        given(jobApplicationService.linkPosting(eq(1L), eq(10L), any()))
+                .willThrow(new BusinessException(ErrorCode.POSTING_ALREADY_LINKED));
+
+        mockMvc.perform(patch("/api/applications/10/posting").header("Authorization", BEARER)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"jobSite\": \"SARAMIN\", \"postingId\": \"100\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("POSTING_ALREADY_LINKED")));
     }
 }

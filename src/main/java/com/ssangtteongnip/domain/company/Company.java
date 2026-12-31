@@ -60,6 +60,20 @@ public class Company {
         return key.isEmpty() ? name : key;
     }
 
+    public boolean hasSameName(String otherName) {
+        return toNameKey(name).equals(toNameKey(otherName));
+    }
+
+    // 한쪽 이름이 다른 쪽으로 시작하면 비슷한 이름이다. '버터소프트'와 '버터소프트(Buttersoft)'가 해당한다.
+    public boolean hasSimilarName(String otherName) {
+        String searchName = CompanyCatalogEntry.normalizeSearchText(name);
+        String otherSearchName = CompanyCatalogEntry.normalizeSearchText(otherName);
+        if (searchName == null || otherSearchName == null) {
+            return false;
+        }
+        return searchName.startsWith(otherSearchName) || otherSearchName.startsWith(searchName);
+    }
+
     // 업종을 적지 않았으면 카탈로그의 업종을 쓴다. 직접 적은 업종은 바꾸지 않는다.
     public void fillBlankIndustry(CompanyCatalogEntry entry) {
         if (industry == null || industry.isBlank()) {
