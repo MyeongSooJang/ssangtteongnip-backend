@@ -12,13 +12,16 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Locale;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @DataJpaTest
 class JobApplicationRepositoryTest {
@@ -126,5 +129,47 @@ class JobApplicationRepositoryTest {
 
         assertThat(found.getResumeView()).isEqualTo(ResumeView.VIEWED);
         assertThat(found.getDeadline()).isEqualTo(DEADLINE);
+    }
+
+    private JobApplication saveFromPosting(Long userId, JobSite jobSite, String postingId) {
+        return jobApplicationRepository.save(JobApplication.createFromPosting(userId, company, "백엔드 개발자",
+                LocalDate.of(2026, 10, 1), jobSite, postingId, DEADLINE));
+    }
+
+    @Test
+    void 같은_사용자가_같은_공고를_두_번_저장하면_공고_유니크_제약에_걸린다() {
+        saveFromPosting(USER_ID, JobSite.SARAMIN, "100");
+
+        assertThatThrownBy(() -> saveFromPosting(USER_ID, JobSite.SARAMIN, "100"))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining(JobApplication.UNIQUE_POSTING_CONSTRAINT.toUpperCase(Locale.ROOT));
+    }
+
+    @Test
+    void 지원_사이트를_바꿔도_처음_읽은_공고는_다시_저장할_수_없다() {
+        saveFromPosting(USER_ID, JobSite.SARAMIN, "100").changeJobSite(JobSite.OTHER);
+        em.flush();
+
+        assertThatThrownBy(() -> saveFromPosting(USER_ID, JobSite.SARAMIN, "100"))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void 사용자나_사이트가_다르면_공고_번호가_같아도_저장된다() {
+        saveFromPosting(USER_ID, JobSite.SARAMIN, "100");
+        saveFromPosting(OTHER_USER_ID, JobSite.SARAMIN, "100");
+        saveFromPosting(USER_ID, JobSite.JOBKOREA, "100");
+
+        assertThat(jobApplicationRepository.findFilteredByStatus(USER_ID, null))
+                .extracting(JobApplication::getJobSite)
+                .containsExactlyInAnyOrder(JobSite.SARAMIN, JobSite.JOBKOREA);
+    }
+
+    @Test
+    void 직접_입력한_지원은_공고_번호가_없어_여러_건을_저장할_수_있다() {
+        save("백엔드 개발자", DEADLINE);
+        save("백엔드 개발자", DEADLINE);
+
+        assertThat(jobApplicationRepository.findFilteredByStatus(USER_ID, null)).hasSize(2);
     }
 }

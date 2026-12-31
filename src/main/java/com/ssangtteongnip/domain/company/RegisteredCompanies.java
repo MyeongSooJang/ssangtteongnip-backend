@@ -3,6 +3,7 @@ package com.ssangtteongnip.domain.company;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 // 이미 등록된 회사 모음. 법인 형태·공백·기호·대소문자만 다른 이름은 같은 회사로 본다.
 public class RegisteredCompanies {
@@ -17,6 +18,10 @@ public class RegisteredCompanies {
 
     public boolean contains(String name) {
         return companyByKey.containsKey(Company.toNameKey(name));
+    }
+
+    public Optional<Company> findCompany(String name) {
+        return Optional.ofNullable(companyByKey.get(Company.toNameKey(name)));
     }
 
     // 등록된 회사면 회사 id를, 아직 등록되지 않았으면 null을 반환한다.

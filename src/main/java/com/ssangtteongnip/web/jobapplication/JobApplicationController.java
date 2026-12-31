@@ -4,6 +4,7 @@ import com.ssangtteongnip.application.service.JobApplicationService;
 import com.ssangtteongnip.application.service.dto.JobApplicationResponse;
 import com.ssangtteongnip.application.service.dto.JobSiteStatisticsResponse;
 import com.ssangtteongnip.application.service.request.JobApplicationRequest;
+import com.ssangtteongnip.application.service.request.PostingApplicationRequest;
 import com.ssangtteongnip.domain.jobapplication.JobApplicationStatus;
 import com.ssangtteongnip.global.response.ApiResponse;
 import jakarta.validation.Valid;
@@ -26,6 +27,15 @@ public class JobApplicationController {
     public ApiResponse<JobApplicationResponse> register(@AuthenticationPrincipal Long userId,
                                                 @RequestBody @Valid JobApplicationRequest request) {
         return ApiResponse.ok(jobApplicationService.register(userId, request));
+    }
+
+    // 브라우저 확장이 지원 완료를 감지했을 때 부른다. 이미 등록된 공고면 409 APPLICATION_ALREADY_EXISTS다.
+    // 409 COMPANY_ALREADY_EXISTS는 같은 회사가 동시에 등록된 충돌이라 다시 보내면 등록된다.
+    @PostMapping("/from-posting")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse<JobApplicationResponse> registerFromPosting(@AuthenticationPrincipal Long userId,
+                                                @RequestBody @Valid PostingApplicationRequest request) {
+        return ApiResponse.ok(jobApplicationService.registerFromPosting(userId, request));
     }
 
     @GetMapping

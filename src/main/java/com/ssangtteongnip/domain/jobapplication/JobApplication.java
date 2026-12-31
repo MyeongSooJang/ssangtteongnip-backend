@@ -13,10 +13,14 @@ import java.time.LocalDateTime;
 import java.util.Objects;
 
 @Entity
-@Table(name = "applications")
+@Table(name = "applications",
+        uniqueConstraints = @UniqueConstraint(name = JobApplication.UNIQUE_POSTING_CONSTRAINT,
+                columnNames = {"user_id", "posting_key"}))
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class JobApplication {
+
+    public static final String UNIQUE_POSTING_CONSTRAINT = "uk_applications_posting";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -40,6 +44,11 @@ public class JobApplication {
     // 기존 지원 건은 사이트를 몰라 null일 수 있다.
     @Enumerated(EnumType.STRING)
     private JobSite jobSite;
+
+    // 공고를 읽은 사이트와 그 사이트의 공고 번호(SARAMIN:123). 같은 공고를 두 번 등록하지 못하게 막는다.
+    // jobSite는 나중에 바꿀 수 있어 따로 남긴다. 직접 입력한 지원 건은 null이다.
+    @Column(updatable = false)
+    private String postingKey;
 
     // 공고 마감일. 모르면 null이고, null이면 자동 불합격 대상이 아니다.
     private LocalDate deadline;
@@ -80,6 +89,15 @@ public class JobApplication {
         application.appliedDate = appliedDate;
         application.deadline = deadline;
         application.resumeView = Objects.requireNonNull(resumeView);
+        return application;
+    }
+
+    // 구직 사이트의 공고에서 읽은 값으로 만든다. 방금 지원했으므로 미열람이다.
+    public static JobApplication createFromPosting(Long userId, Company company, String position, LocalDate appliedDate,
+                                                   JobSite jobSite, String postingId, LocalDate deadline) {
+        JobApplication application = create(userId, company, position, appliedDate, jobSite, deadline,
+                ResumeView.NOT_VIEWED);
+        application.postingKey = jobSite.name() + ":" + Objects.requireNonNull(postingId);
         return application;
     }
 

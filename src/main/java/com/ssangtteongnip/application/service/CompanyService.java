@@ -37,11 +37,23 @@ public class CompanyService {
         if (registered.contains(request.name())) {
             throw new BusinessException(ErrorCode.COMPANY_ALREADY_EXISTS);
         }
-        Company company = Company.create(request.name(), request.industry(), request.website());
-        catalogRepository.findBySearchName(CompanyCatalogEntry.normalizeSearchText(request.name()))
-                .ifPresent(company::fillBlankIndustry);
-        Company saved = saveUnlessNameTaken(company);
+        Company saved = saveWithCatalogIndustry(
+                Company.create(request.name(), request.industry(), request.website()));
         return CompanyResponse.attachRating(saved, CompanyReviewRating.none(saved.getId()));
+    }
+
+    // 표기만 다른 이름까지 같은 회사로 보고 찾는다. 없으면 이름만으로 새로 등록한다.
+    @Transactional
+    public Company findOrRegister(String name) {
+        RegisteredCompanies registered = new RegisteredCompanies(companyRepository.findAll());
+        return registered.findCompany(name)
+                .orElseGet(() -> saveWithCatalogIndustry(Company.create(name, null, null)));
+    }
+
+    private Company saveWithCatalogIndustry(Company company) {
+        catalogRepository.findBySearchName(CompanyCatalogEntry.normalizeSearchText(company.getName()))
+                .ifPresent(company::fillBlankIndustry);
+        return saveUnlessNameTaken(company);
     }
 
     // 다른 요청이 같은 이름을 먼저 등록했다면 저장 시점에 유니크 제약 위반이 나므로 중복 오류로 바꾼다.

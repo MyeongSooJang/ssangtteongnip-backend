@@ -5,6 +5,7 @@ import com.ssangtteongnip.application.service.JobApplicationService;
 import com.ssangtteongnip.application.service.dto.JobApplicationResponse;
 import com.ssangtteongnip.application.service.dto.JobSiteStatisticsResponse;
 import com.ssangtteongnip.application.service.request.JobApplicationRequest;
+import com.ssangtteongnip.application.service.request.PostingApplicationRequest;
 import com.ssangtteongnip.domain.company.Company;
 import com.ssangtteongnip.domain.jobapplication.JobApplication;
 import com.ssangtteongnip.domain.jobapplication.JobApplicationRepository;
@@ -19,6 +20,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -27,6 +29,7 @@ import java.util.Optional;
 
 import static com.ssangtteongnip.support.ErrorCodeAssertions.assertErrorCode;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
@@ -270,5 +273,48 @@ class JobApplicationServiceTest {
                 () -> jobApplicationService.decideResult(OTHER_USER_ID, APPLICATION_ID, JobApplicationStatus.REJECTED),
                 ErrorCode.APPLICATION_NOT_FOUND);
         assertThat(app.getStatus()).isEqualTo(JobApplicationStatus.RESUME_SUBMITTED);
+    }
+
+    private PostingApplicationRequest postingRequest() {
+        return new PostingApplicationRequest("(주)카카오", "백엔드 개발자", LocalDate.of(2026, 11, 1),
+                JobSite.SARAMIN, "55886795", LocalDate.of(2026, 11, 30));
+    }
+
+    @Test
+    void 공고에서_읽은_값으로_본인의_미열람_지원_건을_등록한다() {
+        Company company = Company.create("카카오", "IT", null);
+        given(companyService.findOrRegister("(주)카카오")).willReturn(company);
+        given(jobApplicationRepository.save(any(JobApplication.class))).willAnswer(i -> i.getArgument(0));
+
+        JobApplicationResponse response = jobApplicationService.registerFromPosting(7L, postingRequest());
+
+        ArgumentCaptor<JobApplication> saved = ArgumentCaptor.forClass(JobApplication.class);
+        verify(jobApplicationRepository).save(saved.capture());
+        assertThat(saved.getValue().isOwnedBy(7L)).isTrue();
+        assertThat(saved.getValue().getCompany()).isSameAs(company);
+        assertThat(saved.getValue().getPostingKey()).isEqualTo("SARAMIN:55886795");
+        assertThat(response.position()).isEqualTo("백엔드 개발자");
+        assertThat(response.appliedDate()).isEqualTo(LocalDate.of(2026, 11, 1));
+        assertThat(response.jobSite()).isEqualTo(JobSite.SARAMIN);
+        assertThat(response.deadline()).isEqualTo(LocalDate.of(2026, 11, 30));
+        assertThat(response.resumeView()).isEqualTo(ResumeView.NOT_VIEWED);
+    }
+
+    @Test
+    void 다른_요청이_같은_공고를_먼저_저장했으면_중복_오류다() {
+        given(jobApplicationRepository.save(any(JobApplication.class))).willThrow(
+                new DataIntegrityViolationException("violates unique constraint \"uk_applications_posting\""));
+
+        assertErrorCode(() -> jobApplicationService.registerFromPosting(7L, postingRequest()),
+                ErrorCode.APPLICATION_ALREADY_EXISTS);
+    }
+
+    @Test
+    void 공고_중복이_아닌_제약_위반은_중복_오류로_바꾸지_않는다() {
+        given(jobApplicationRepository.save(any(JobApplication.class)))
+                .willThrow(new DataIntegrityViolationException("value too long"));
+
+        assertThatThrownBy(() -> jobApplicationService.registerFromPosting(7L, postingRequest()))
+                .isInstanceOf(DataIntegrityViolationException.class);
     }
 }

@@ -220,4 +220,25 @@ class CompanyServiceTest {
 
         assertErrorCode(() -> companyService.findReviews(1L), ErrorCode.COMPANY_NOT_FOUND);
     }
+
+    @Test
+    void 표기만_다른_회사가_있으면_새로_등록하지_않고_그_회사를_쓴다() {
+        Company kakao = Company.create("카카오", "IT", null);
+        given(companyRepository.findAll()).willReturn(List.of(kakao));
+
+        assertThat(companyService.findOrRegister("(주)카카오")).isSameAs(kakao);
+        verify(companyRepository, never()).save(any());
+    }
+
+    @Test
+    void 없는_회사는_이름과_카탈로그_업종으로_새로_등록한다() {
+        given(catalogRepository.findBySearchName("카카오"))
+                .willReturn(Optional.of(CompanyCatalogEntry.create("카카오", "정보 제공업", 10, true)));
+        given(companyRepository.save(any(Company.class))).willAnswer(i -> i.getArgument(0));
+
+        Company registered = companyService.findOrRegister("(주)카카오");
+
+        assertThat(registered.getName()).isEqualTo("(주)카카오");
+        assertThat(registered.getIndustry()).isEqualTo("정보 제공업");
+    }
 }
