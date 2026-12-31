@@ -146,6 +146,15 @@ class JobApplicationRepositoryTest {
     }
 
     @Test
+    void 지원_사이트를_바꿔도_처음_읽은_공고는_다시_저장할_수_없다() {
+        saveFromPosting(USER_ID, JobSite.SARAMIN, "100").changeJobSite(JobSite.OTHER);
+        em.flush();
+
+        assertThatThrownBy(() -> saveFromPosting(USER_ID, JobSite.SARAMIN, "100"))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
     void 사용자나_사이트가_다르면_공고_번호가_같아도_저장된다() {
         saveFromPosting(USER_ID, JobSite.SARAMIN, "100");
         saveFromPosting(OTHER_USER_ID, JobSite.SARAMIN, "100");

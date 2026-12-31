@@ -15,7 +15,7 @@ import java.util.Objects;
 @Entity
 @Table(name = "applications",
         uniqueConstraints = @UniqueConstraint(name = JobApplication.UNIQUE_POSTING_CONSTRAINT,
-                columnNames = {"user_id", "job_site", "posting_id"}))
+                columnNames = {"user_id", "posting_key"}))
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class JobApplication {
@@ -45,9 +45,10 @@ public class JobApplication {
     @Enumerated(EnumType.STRING)
     private JobSite jobSite;
 
-    // 구직 사이트가 공고에 붙인 번호. 같은 공고를 두 번 등록하지 못하게 막는다. 직접 입력한 지원 건은 null이다.
-    @Column(length = 100)
-    private String postingId;
+    // 공고를 읽은 사이트와 그 사이트의 공고 번호(SARAMIN:123). 같은 공고를 두 번 등록하지 못하게 막는다.
+    // jobSite는 나중에 바꿀 수 있어 따로 남긴다. 직접 입력한 지원 건은 null이다.
+    @Column(updatable = false)
+    private String postingKey;
 
     // 공고 마감일. 모르면 null이고, null이면 자동 불합격 대상이 아니다.
     private LocalDate deadline;
@@ -96,7 +97,7 @@ public class JobApplication {
                                                    JobSite jobSite, String postingId, LocalDate deadline) {
         JobApplication application = create(userId, company, position, appliedDate, jobSite, deadline,
                 ResumeView.NOT_VIEWED);
-        application.postingId = Objects.requireNonNull(postingId);
+        application.postingKey = jobSite.name() + ":" + Objects.requireNonNull(postingId);
         return application;
     }
 

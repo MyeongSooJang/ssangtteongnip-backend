@@ -292,7 +292,7 @@ class JobApplicationServiceTest {
         verify(jobApplicationRepository).save(saved.capture());
         assertThat(saved.getValue().isOwnedBy(7L)).isTrue();
         assertThat(saved.getValue().getCompany()).isSameAs(company);
-        assertThat(saved.getValue().getPostingId()).isEqualTo("55886795");
+        assertThat(saved.getValue().getPostingKey()).isEqualTo("SARAMIN:55886795");
         assertThat(response.position()).isEqualTo("백엔드 개발자");
         assertThat(response.appliedDate()).isEqualTo(LocalDate.of(2026, 11, 1));
         assertThat(response.jobSite()).isEqualTo(JobSite.SARAMIN);

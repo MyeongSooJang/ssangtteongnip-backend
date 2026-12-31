@@ -82,7 +82,7 @@ erDiagram
         varchar status "JobApplicationStatus"
         date applied_date
         varchar job_site "JobSite, 선택"
-        varchar posting_id "구직 사이트의 공고 번호, 직접 입력한 지원은 null. (user_id, job_site, posting_id) 유니크 제약 uk_applications_posting"
+        varchar posting_key "공고를 읽은 사이트:공고 번호, 직접 입력한 지원은 null. (user_id, posting_key) 유니크 제약 uk_applications_posting"
         timestamp document_passed_at "서류 통과(면접 일정 최초 등록) 시점, 서류 탈락이면 null"
         date deadline "공고 마감일, 선택. 비어 있으면 자동 불합격 대상이 아니다"
         varchar resume_view "ResumeView, 기본 NOT_VIEWED"
@@ -202,7 +202,7 @@ erDiagram
 - `companies.name_key`는 컬럼 추가만이라 `ddl-auto: update`로 반영된다. 유니크 제약이 실제로 생겼는지는 배포 뒤에 확인한다.
 - 마이그레이션 도구가 없고 `ddl-auto: update`는 컬럼 추가만 하므로, 변경 사항은 운영 DB에 DDL로 직접 반영해야 할 수 있다.
 - `user_files.user_id`는 유니크가 아니다. 사용자당 최대 개수는 `UserFile.MAX_FILES_PER_USER`이고, 업로드 시 사용자 행을 잠근 뒤 개수를 확인해 지킨다.
-- `applications.posting_id`는 컬럼 추가만이라 `ddl-auto: update`로 반영된다. 기존 행은 null이라 유니크 제약에 걸리지 않는다. 제약이 실제로 생겼는지는 배포 뒤에 확인한다.
+- `applications.posting_key`는 컬럼 추가만이라 `ddl-auto: update`로 반영된다. 기존 행은 null이라 유니크 제약에 걸리지 않는다. 제약이 실제로 생겼는지는 배포 뒤에 확인한다.
 - `applications.resume_view`는 `not null default 'NOT_VIEWED'`로 추가되어 기존 행이 미열람으로 채워진다.
 - 2026-11-10 코드 패키지를 `com.jobtracker`에서 `com.ssangtteongnip`으로 바꿨다. 엔티티 11개가 `package`와 `import` 줄만 바뀌었고 테이블, 컬럼, 관계는 그대로다.
 - `plans`는 하루에 여러 개를 쓸 수 있어 날짜·사용자 유니크 제약이 없다. 내용·카테고리·완료 기준·목표 시간·선택 항목 7개는 `PlanDetail`(@Embeddable)이 같은 테이블에 펼쳐진 구조다. 신규 테이블이라 `ddl-auto: update`로 만들어지고 운영 DB 수동 DDL은 필요 없다.
