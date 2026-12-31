@@ -10,6 +10,7 @@ public enum ErrorCode {
     COMPANY_NOT_FOUND(HttpStatus.NOT_FOUND, "회사를 찾을 수 없습니다."),
     APPLICATION_NOT_FOUND(HttpStatus.NOT_FOUND, "지원 건을 찾을 수 없습니다."),
     APPLICATION_ALREADY_EXISTS(HttpStatus.CONFLICT, "이미 등록된 공고입니다."),
+    POSTING_NOT_LINKABLE(HttpStatus.CONFLICT, "이미 다른 공고가 연결됐거나 지원 사이트가 달라 연결할 수 없습니다."),
     INTERVIEW_NOT_FOUND(HttpStatus.NOT_FOUND, "면접을 찾을 수 없습니다."),
     SCHEDULE_NOT_FOUND(HttpStatus.NOT_FOUND, "일정을 찾을 수 없습니다."),
     REVIEW_NOT_FOUND(HttpStatus.NOT_FOUND, "후기를 찾을 수 없습니다."),

@@ -6,6 +6,7 @@ import com.ssangtteongnip.application.service.dto.JobApplicationResponse;
 import com.ssangtteongnip.application.service.dto.JobSiteStatisticsResponse;
 import com.ssangtteongnip.application.service.request.JobApplicationRequest;
 import com.ssangtteongnip.application.service.request.PostingApplicationRequest;
+import com.ssangtteongnip.application.service.request.PostingLinkRequest;
 import com.ssangtteongnip.domain.company.Company;
 import com.ssangtteongnip.domain.jobapplication.JobApplication;
 import com.ssangtteongnip.domain.jobapplication.JobApplicationRepository;
@@ -277,7 +278,7 @@ class JobApplicationServiceTest {
 
     private PostingApplicationRequest postingRequest() {
         return new PostingApplicationRequest("(주)카카오", "백엔드 개발자", LocalDate.of(2026, 11, 1),
-                JobSite.SARAMIN, "55886795", LocalDate.of(2026, 11, 30));
+                JobSite.SARAMIN, "55886795", LocalDate.of(2026, 11, 30), null);
     }
 
     @Test
@@ -316,5 +317,50 @@ class JobApplicationServiceTest {
 
         assertThatThrownBy(() -> jobApplicationService.registerFromPosting(7L, postingRequest()))
                 .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    private void givenManualApplication(Long ownerId) {
+        given(jobApplicationRepository.findById(10L)).willReturn(Optional.of(
+                JobApplication.create(ownerId, Company.create("카카오", "IT", null), "백엔드", LocalDate.of(2026, 11, 1))));
+    }
+
+    @Test
+    void 다른_요청이_먼저_연결한_지원이면_연결_오류다() {
+        givenManualApplication(7L);
+        given(jobApplicationRepository.linkPosting(10L, 7L, JobSite.SARAMIN, "SARAMIN:100")).willReturn(0);
+
+        assertErrorCode(() -> jobApplicationService.linkPosting(7L, 10L, new PostingLinkRequest(JobSite.SARAMIN, "100")),
+                ErrorCode.POSTING_NOT_LINKABLE);
+    }
+
+    @Test
+    void 이미_같은_공고가_연결되어_있으면_다시_연결해도_성공한다() {
+        given(jobApplicationRepository.findById(10L)).willReturn(Optional.of(JobApplication.createFromPosting(7L,
+                Company.create("카카오", "IT", null), "백엔드", LocalDate.of(2026, 11, 1), JobSite.SARAMIN, "100", null,
+                ResumeView.NOT_VIEWED)));
+        given(jobApplicationRepository.linkPosting(10L, 7L, JobSite.SARAMIN, "SARAMIN:100")).willReturn(0);
+
+        JobApplicationResponse response =
+                jobApplicationService.linkPosting(7L, 10L, new PostingLinkRequest(JobSite.SARAMIN, "100"));
+
+        assertThat(response.position()).isEqualTo("백엔드");
+    }
+
+    @Test
+    void 이미_등록된_공고를_연결하면_중복_오류다() {
+        givenManualApplication(7L);
+        given(jobApplicationRepository.linkPosting(10L, 7L, JobSite.SARAMIN, "SARAMIN:100")).willThrow(
+                new DataIntegrityViolationException("violates unique constraint \"uk_applications_posting\""));
+
+        assertErrorCode(() -> jobApplicationService.linkPosting(7L, 10L, new PostingLinkRequest(JobSite.SARAMIN, "100")),
+                ErrorCode.APPLICATION_ALREADY_EXISTS);
+    }
+
+    @Test
+    void 다른_사용자의_지원에는_공고를_연결할_수_없다() {
+        givenManualApplication(8L);
+
+        assertErrorCode(() -> jobApplicationService.linkPosting(7L, 10L, new PostingLinkRequest(JobSite.SARAMIN, "100")),
+                ErrorCode.APPLICATION_NOT_FOUND);
     }
 }

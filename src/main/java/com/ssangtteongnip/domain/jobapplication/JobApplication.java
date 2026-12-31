@@ -10,6 +10,7 @@ import lombok.NoArgsConstructor;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.Objects;
 
 @Entity
@@ -92,13 +93,63 @@ public class JobApplication {
         return application;
     }
 
-    // 구직 사이트의 공고에서 읽은 값으로 만든다. 방금 지원했으므로 미열람이다.
+    // 구직 사이트의 공고에서 읽은 값으로 만든다.
     public static JobApplication createFromPosting(Long userId, Company company, String position, LocalDate appliedDate,
-                                                   JobSite jobSite, String postingId, LocalDate deadline) {
+                                                   JobSite jobSite, String postingId, LocalDate deadline,
+                                                   ResumeView resumeView) {
         JobApplication application = create(userId, company, position, appliedDate, jobSite, deadline,
-                ResumeView.NOT_VIEWED);
-        application.postingKey = jobSite.name() + ":" + Objects.requireNonNull(postingId);
+                resumeView);
+        application.postingKey = toPostingKey(jobSite, postingId);
         return application;
+    }
+
+    public static String toPostingKey(JobSite jobSite, String postingId) {
+        return jobSite.name() + ":" + Objects.requireNonNull(postingId);
+    }
+
+    public boolean isFromPosting(AppliedPosting posting) {
+        return isLinked(posting.toPostingKey());
+    }
+
+    public boolean isLinked(String postingKey) {
+        return postingKey.equals(this.postingKey);
+    }
+
+    // 직접 입력한 이 지원 건이 구직 사이트의 지원 내역과 같은 지원인지 판단한다.
+    public boolean isSameApplication(AppliedPosting posting) {
+        return canLinkPosting(posting) && hasSameCompany(posting) && isAppliedOnSameDate(posting);
+    }
+
+    // 같은 지원일 수 있지만 확실하지 않은 경우다. 지원일을 다르게 적었거나 회사 이름의 표기가 다를 때 해당한다.
+    public boolean isSimilarApplication(AppliedPosting posting) {
+        if (!canLinkPosting(posting)) {
+            return false;
+        }
+        return company.hasSimilarName(posting.companyName())
+                || (isAppliedOnSameDate(posting) && hasSamePosition(posting));
+    }
+
+    public boolean hasSameCompany(AppliedPosting posting) {
+        return company.hasSameName(posting.companyName());
+    }
+
+    // 지원일을 모르면 가장 먼 것으로 본다.
+    public long countDaysApart(AppliedPosting posting) {
+        return appliedDate == null
+                ? Long.MAX_VALUE
+                : Math.abs(ChronoUnit.DAYS.between(appliedDate, posting.appliedDate()));
+    }
+
+    private boolean isAppliedOnSameDate(AppliedPosting posting) {
+        return posting.appliedDate().equals(appliedDate);
+    }
+
+    public boolean hasSamePosition(AppliedPosting posting) {
+        return position.equals(posting.position());
+    }
+
+    private boolean canLinkPosting(AppliedPosting posting) {
+        return postingKey == null && (jobSite == null || jobSite == posting.jobSite());
     }
 
     public boolean isOwnedBy(Long userId) {
