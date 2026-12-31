@@ -349,7 +349,7 @@ class JobApplicationControllerTest {
     void 지원_건_응답에_마감일과_열람_여부와_자동_불합격_시각이_담긴다() throws Exception {
         JobApplication app = JobApplication.create(1L, Company.create("카카오", "IT", "https://kakao.com"), "백엔드 개발자",
                 LocalDate.of(2026, 10, 1), JobSite.SARAMIN, LocalDate.of(2026, 10, 10), ResumeView.NOT_VIEWED);
-        app.rejectIfDeadlineExpired(LocalDateTime.of(2026, 11, 11, 7, 0));
+        app.rejectIfExpired(LocalDateTime.of(2026, 11, 11, 7, 0));
         given(jobApplicationService.findDetail(1L, 1L)).willReturn(JobApplicationResponse.convert(app));
 
         mockMvc.perform(get("/api/applications/1").header("Authorization", BEARER))

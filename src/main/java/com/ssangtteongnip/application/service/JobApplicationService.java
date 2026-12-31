@@ -166,12 +166,12 @@ public class JobApplicationService {
         return JobApplicationResponse.convert(application);
     }
 
-    // 마감일 + 1달이 지난 서류 제출 건을 불합격으로 바꾸고, 바꾼 건 수를 돌려준다.
+    // 마감일(없으면 지원일) + 1달이 지난 서류 제출 건을 불합격으로 바꾸고, 바꾼 건 수를 돌려준다.
     @Transactional
     public int rejectExpiredApplications(LocalDateTime now) {
         int rejected = 0;
-        for (JobApplication application : jobApplicationRepository.findPendingWithDeadline()) {
-            if (application.rejectIfDeadlineExpired(now)) {
+        for (JobApplication application : jobApplicationRepository.findPending()) {
+            if (application.rejectIfExpired(now)) {
                 rejected++;
             }
         }

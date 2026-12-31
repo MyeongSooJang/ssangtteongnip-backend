@@ -51,7 +51,7 @@ public class JobApplication {
     @Column(updatable = false)
     private String postingKey;
 
-    // 공고 마감일. 모르면 null이고, null이면 자동 불합격 대상이 아니다.
+    // 공고 마감일. 모르면 null이고, null이면 지원일을 자동 불합격의 기준일로 쓴다.
     private LocalDate deadline;
 
     // 기존 지원 건은 컬럼이 추가될 때 NOT_VIEWED로 채워진다.
@@ -59,7 +59,7 @@ public class JobApplication {
     @Column(nullable = false, columnDefinition = "varchar(255) not null default 'NOT_VIEWED'")
     private ResumeView resumeView;
 
-    // 마감일 + 1달이 지나 자동으로 불합격이 된 시점. 직접 불합격 처리했거나 불합격이 아니면 null이다.
+    // 마감일(없으면 지원일) + 1달이 지나 자동으로 불합격이 된 시점. 직접 불합격 처리했거나 불합격이 아니면 null이다.
     private LocalDateTime autoRejectedAt;
 
     // 서류 통과(면접 일정·면접 기록이 처음 등록됐거나 사용자가 직접 표시한) 시점.
@@ -214,10 +214,10 @@ public class JobApplication {
         this.status = JobApplicationStatus.REJECTED;
     }
 
-    // 서류 통과 기록 없이 서류 제출 상태로 마감일의 한 달 뒤 날짜가 지난 지원을 자동 불합격으로 바꾼다.
+    // 서류 통과 기록 없이 서류 제출 상태로 마감일(없으면 지원일)의 한 달 뒤 날짜가 지난 지원을 자동 불합격으로 바꾼다.
     // 바꿨으면 true, 대상이 아니면 아무것도 바꾸지 않고 false를 돌려준다.
-    public boolean rejectIfDeadlineExpired(LocalDateTime now) {
-        if (!isDeadlineExpired(now.toLocalDate())) {
+    public boolean rejectIfExpired(LocalDateTime now) {
+        if (!isExpired(now.toLocalDate())) {
             return false;
         }
         reject();
@@ -225,11 +225,12 @@ public class JobApplication {
         return true;
     }
 
-    private boolean isDeadlineExpired(LocalDate today) {
+    private boolean isExpired(LocalDate today) {
+        LocalDate waitingStartDate = deadline != null ? deadline : appliedDate;
         return status == JobApplicationStatus.RESUME_SUBMITTED
                 && !isDocumentPassed()
-                && deadline != null
-                && today.isAfter(deadline.plusMonths(1));
+                && waitingStartDate != null
+                && today.isAfter(waitingStartDate.plusMonths(1));
     }
 
     private void validateStatusChange(JobApplicationStatus next) {

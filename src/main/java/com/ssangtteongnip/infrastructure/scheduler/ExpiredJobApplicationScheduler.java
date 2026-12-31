@@ -25,6 +25,6 @@ public class ExpiredJobApplicationScheduler {
     @Scheduled(cron = "0 0 7 * * *", zone = "Asia/Seoul")
     public void rejectExpiredApplications() {
         int rejected = jobApplicationService.rejectExpiredApplications(LocalDateTime.now(clock));
-        log.info("마감일 + 1달이 지난 지원 {}건을 불합격 처리했다", rejected);
+        log.info("마감일(없으면 지원일) + 1달이 지난 지원 {}건을 불합격 처리했다", rejected);
     }
 }
