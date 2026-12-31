@@ -254,6 +254,7 @@ class StudyLogServiceTest {
         assertThat(stats.longestStreak()).isEqualTo(4);
         assertThat(stats.monthWrittenDays()).isEqualTo(2);
         assertThat(stats.todayMinutes()).isEqualTo(90);
+        assertThat(stats.totalWrittenDays()).isEqualTo(6);
     }
 
     @Test
@@ -269,6 +270,7 @@ class StudyLogServiceTest {
         assertThat(stats.todayMinutes()).isZero();
         assertThat(stats.currentStreak()).isZero();
         assertThat(stats.longestStreak()).isZero();
+        assertThat(stats.totalWrittenDays()).isZero();
     }
 
     @Test
