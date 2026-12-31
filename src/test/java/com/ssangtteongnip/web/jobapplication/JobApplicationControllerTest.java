@@ -5,6 +5,7 @@ import com.ssangtteongnip.application.service.JobApplicationService;
 import com.ssangtteongnip.application.service.dto.JobApplicationResponse;
 import com.ssangtteongnip.application.service.dto.JobSiteStatisticsResponse;
 import com.ssangtteongnip.application.service.request.JobApplicationRequest;
+import com.ssangtteongnip.application.service.request.PostingApplicationRequest;
 import com.ssangtteongnip.domain.company.Company;
 import com.ssangtteongnip.domain.jobapplication.JobApplication;
 import com.ssangtteongnip.domain.jobapplication.JobApplicationStatus;
@@ -355,5 +356,55 @@ class JobApplicationControllerTest {
                 .andExpect(jsonPath("$.data.deadline").value("2026-10-10"))
                 .andExpect(jsonPath("$.data.resumeView").value("NOT_VIEWED"))
                 .andExpect(jsonPath("$.data.autoRejectedAt").value("2026-11-11T07:00:00"));
+    }
+
+    private Map<String, String> postingBody(String postingId) {
+        return Map.of("companyName", "(주)카카오", "position", "백엔드 개발자", "appliedDate", "2026-11-01",
+                "jobSite", "SARAMIN", "postingId", postingId, "deadline", "2026-11-30");
+    }
+
+    @Test
+    void 공고에서_읽은_지원을_등록하면_201과_지원_건을_반환한다() throws Exception {
+        PostingApplicationRequest expected = new PostingApplicationRequest("(주)카카오", "백엔드 개발자",
+                LocalDate.of(2026, 11, 1), JobSite.SARAMIN, "55886795", LocalDate.of(2026, 11, 30));
+        given(jobApplicationService.registerFromPosting(1L, expected))
+                .willReturn(JobApplicationResponse.convert(sampleApplication()));
+
+        mockMvc.perform(post("/api/applications/from-posting")
+                        .header("Authorization", BEARER)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(postingBody("55886795"))))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.company.name").value("카카오"));
+    }
+
+    @Test
+    void 이미_등록된_공고면_409와_구분되는_오류_코드를_반환한다() throws Exception {
+        given(jobApplicationService.registerFromPosting(eq(1L), any()))
+                .willThrow(new BusinessException(ErrorCode.APPLICATION_ALREADY_EXISTS));
+
+        mockMvc.perform(post("/api/applications/from-posting")
+                        .header("Authorization", BEARER)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(postingBody("55886795"))))
+                .andExpect(status().isConflict())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("APPLICATION_ALREADY_EXISTS")));
+    }
+
+    @Test
+    void 공고_번호가_비어_있으면_400을_반환한다() throws Exception {
+        mockMvc.perform(post("/api/applications/from-posting")
+                        .header("Authorization", BEARER)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(postingBody(" "))))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void 토큰_없이_공고에서_지원을_등록하면_401을_반환한다() throws Exception {
+        mockMvc.perform(post("/api/applications/from-posting")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(postingBody("55886795"))))
+                .andExpect(status().isUnauthorized());
     }
 }

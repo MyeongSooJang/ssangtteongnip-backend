@@ -34,7 +34,8 @@ class CorsConfigTest {
             "https://www.ssangtteongnip.com",
             "http://localhost:5173",
             "https://job-tracker-frontend-beryl-two.vercel.app",
-            "https://preview-branch.vercel.app"
+            "https://preview-branch.vercel.app",
+            "chrome-extension://jbgcaoefjogadpgicbhlcccabnllfcjm"
     })
     void 허용된_출처의_사전_요청은_해당_출처를_허용한다(String origin) throws Exception {
         mockMvc.perform(options(API_PATH)
@@ -47,6 +48,7 @@ class CorsConfigTest {
     @ParameterizedTest
     @ValueSource(strings = {
             "https://evil.example",
+            "chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
             "https://ssangtteongnip.com.evil.example",
             "http://ssangtteongnip.com"
     })
