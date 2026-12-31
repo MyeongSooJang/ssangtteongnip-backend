@@ -91,6 +91,19 @@ public class JobApplicationController {
         return ApiResponse.ok(jobApplicationService.changeResumeView(userId, id, request.resumeView()));
     }
 
+    // 면접 기록 없이 서류 통과만 표시한다. 면접에서 떨어진 지난 지원처럼 이미 불합격인 건에도 쓸 수 있다.
+    @PostMapping("/{id}/document-pass")
+    public ApiResponse<JobApplicationResponse> passDocument(@AuthenticationPrincipal Long userId,
+                                                    @PathVariable Long id) {
+        return ApiResponse.ok(jobApplicationService.passDocument(userId, id));
+    }
+
+    @DeleteMapping("/{id}/document-pass")
+    public ApiResponse<JobApplicationResponse> cancelDocumentPass(@AuthenticationPrincipal Long userId,
+                                                          @PathVariable Long id) {
+        return ApiResponse.ok(jobApplicationService.cancelDocumentPass(userId, id));
+    }
+
     @PatchMapping("/{id}/status")
     public ApiResponse<JobApplicationResponse> decideResult(@AuthenticationPrincipal Long userId,
                                                     @PathVariable Long id,

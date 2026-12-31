@@ -370,4 +370,76 @@ class JobApplicationTest {
 
         assertThat(app.isDocumentPassed()).isFalse();
     }
+
+    @Test
+    void 불합격한_지원에_서류_통과를_표시하면_불합격은_유지되고_통과_시점이_기록된다() {
+        JobApplication app = applicationInResumeSubmitted();
+        app.reject();
+
+        app.passDocument(PASSED_AT);
+
+        assertThat(app.getStatus()).isEqualTo(JobApplicationStatus.REJECTED);
+        assertThat(app.getDocumentPassedAt()).isEqualTo(PASSED_AT);
+    }
+
+    @Test
+    void 서류_통과를_다시_표시해도_처음_시점을_유지한다() {
+        JobApplication app = applicationInResumeSubmitted();
+        app.passDocument(PASSED_AT);
+
+        app.passDocument(PASSED_AT.plusDays(3));
+
+        assertThat(app.getDocumentPassedAt()).isEqualTo(PASSED_AT);
+    }
+
+    @Test
+    void 서류_통과를_표시한_지원에_면접이_잡히면_면접으로_전이하고_처음_통과_시점을_유지한다() {
+        JobApplication app = applicationInResumeSubmitted();
+        app.passDocument(PASSED_AT);
+
+        app.startInterview(PASSED_AT.plusDays(3));
+
+        assertThat(app.getStatus()).isEqualTo(JobApplicationStatus.INTERVIEW);
+        assertThat(app.getDocumentPassedAt()).isEqualTo(PASSED_AT);
+    }
+
+    @Test
+    void 서류_통과를_표시한_지원은_마감일이_지나도_자동_불합격되지_않는다() {
+        JobApplication app = applicationWithDeadline(DEADLINE);
+        app.passDocument(PASSED_AT);
+
+        boolean rejected = app.rejectIfDeadlineExpired(LocalDateTime.of(2026, 12, 1, 7, 0));
+
+        assertThat(rejected).isFalse();
+        assertThat(app.getStatus()).isEqualTo(JobApplicationStatus.RESUME_SUBMITTED);
+    }
+
+    @Test
+    void 불합격한_지원에_잘못_표시한_서류_통과는_취소할_수_있다() {
+        JobApplication app = applicationInResumeSubmitted();
+        app.reject();
+        app.passDocument(PASSED_AT);
+
+        app.cancelDocumentPass();
+
+        assertThat(app.isDocumentPassed()).isFalse();
+        assertThat(app.getStatus()).isEqualTo(JobApplicationStatus.REJECTED);
+    }
+
+    @Test
+    void 면접_중인_지원은_서류_통과를_취소할_수_없다() {
+        JobApplication app = applicationInInterview();
+
+        assertErrorCode(() -> app.cancelDocumentPass(), ErrorCode.DOCUMENT_PASS_NOT_CANCELABLE);
+        assertThat(app.getDocumentPassedAt()).isEqualTo(PASSED_AT);
+    }
+
+    @Test
+    void 합격한_지원은_서류_통과를_취소할_수_없다() {
+        JobApplication app = applicationInInterview();
+        app.accept();
+
+        assertErrorCode(() -> app.cancelDocumentPass(), ErrorCode.DOCUMENT_PASS_NOT_CANCELABLE);
+        assertThat(app.getDocumentPassedAt()).isEqualTo(PASSED_AT);
+    }
 }

@@ -23,6 +23,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -36,6 +37,7 @@ public class JobApplicationService {
 
     private final JobApplicationRepository jobApplicationRepository;
     private final CompanyService companyService;
+    private final Clock clock;
 
     @Transactional
     public JobApplicationResponse register(Long userId, JobApplicationRequest request) {
@@ -147,6 +149,20 @@ public class JobApplicationService {
     public JobApplicationResponse decideResult(Long userId, Long id, JobApplicationStatus status) {
         JobApplication application = findById(userId, id);
         status.apply(application);
+        return JobApplicationResponse.convert(application);
+    }
+
+    @Transactional
+    public JobApplicationResponse passDocument(Long userId, Long id) {
+        JobApplication application = findById(userId, id);
+        application.passDocument(LocalDateTime.now(clock));
+        return JobApplicationResponse.convert(application);
+    }
+
+    @Transactional
+    public JobApplicationResponse cancelDocumentPass(Long userId, Long id) {
+        JobApplication application = findById(userId, id);
+        application.cancelDocumentPass();
         return JobApplicationResponse.convert(application);
     }
 

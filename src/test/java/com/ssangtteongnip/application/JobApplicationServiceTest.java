@@ -15,16 +15,18 @@ import com.ssangtteongnip.domain.jobapplication.JobSite;
 import com.ssangtteongnip.domain.jobapplication.JobSiteStatistics;
 import com.ssangtteongnip.domain.jobapplication.ResumeView;
 import com.ssangtteongnip.global.exception.ErrorCode;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 
@@ -41,10 +43,18 @@ class JobApplicationServiceTest {
     private static final Long OWNER_ID = 1L;
     private static final Long OTHER_USER_ID = 2L;
     private static final Long APPLICATION_ID = 10L;
+    private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
+    private static final LocalDateTime NOW = LocalDateTime.of(2026, 11, 5, 10, 0);
 
     @Mock JobApplicationRepository jobApplicationRepository;
     @Mock CompanyService companyService;
-    @InjectMocks JobApplicationService jobApplicationService;
+    private JobApplicationService jobApplicationService;
+
+    @BeforeEach
+    void setUp() {
+        Clock clock = Clock.fixed(NOW.atZone(SEOUL).toInstant(), SEOUL);
+        jobApplicationService = new JobApplicationService(jobApplicationRepository, companyService, clock);
+    }
 
     private JobApplication application() {
         Company company = Company.create("카카오", "IT", "https://kakao.com");
@@ -362,5 +372,47 @@ class JobApplicationServiceTest {
 
         assertErrorCode(() -> jobApplicationService.linkPosting(7L, 10L, new PostingLinkRequest(JobSite.SARAMIN, "100")),
                 ErrorCode.APPLICATION_NOT_FOUND);
+    }
+
+    @Test
+    void 소유자가_서류_통과를_표시하면_현재_시각이_통과_시점으로_기록된다() {
+        JobApplication app = application();
+        given(jobApplicationRepository.findById(APPLICATION_ID)).willReturn(Optional.of(app));
+
+        JobApplicationResponse response = jobApplicationService.passDocument(OWNER_ID, APPLICATION_ID);
+
+        assertThat(response.documentPassedAt()).isEqualTo(NOW);
+    }
+
+    @Test
+    void 다른_사용자의_지원_건에는_서류_통과를_표시할_수_없다() {
+        JobApplication app = application();
+        given(jobApplicationRepository.findById(APPLICATION_ID)).willReturn(Optional.of(app));
+
+        assertErrorCode(() -> jobApplicationService.passDocument(OTHER_USER_ID, APPLICATION_ID),
+                ErrorCode.APPLICATION_NOT_FOUND);
+        assertThat(app.isDocumentPassed()).isFalse();
+    }
+
+    @Test
+    void 소유자는_표시한_서류_통과를_취소할_수_있다() {
+        JobApplication app = application();
+        app.passDocument(NOW);
+        given(jobApplicationRepository.findById(APPLICATION_ID)).willReturn(Optional.of(app));
+
+        JobApplicationResponse response = jobApplicationService.cancelDocumentPass(OWNER_ID, APPLICATION_ID);
+
+        assertThat(response.documentPassedAt()).isNull();
+    }
+
+    @Test
+    void 다른_사용자의_지원_건은_서류_통과를_취소할_수_없다() {
+        JobApplication app = application();
+        app.passDocument(NOW);
+        given(jobApplicationRepository.findById(APPLICATION_ID)).willReturn(Optional.of(app));
+
+        assertErrorCode(() -> jobApplicationService.cancelDocumentPass(OTHER_USER_ID, APPLICATION_ID),
+                ErrorCode.APPLICATION_NOT_FOUND);
+        assertThat(app.getDocumentPassedAt()).isEqualTo(NOW);
     }
 }
