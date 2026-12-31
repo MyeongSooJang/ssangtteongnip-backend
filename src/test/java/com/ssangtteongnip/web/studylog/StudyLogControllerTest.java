@@ -189,7 +189,7 @@ class StudyLogControllerTest {
 
     @Test
     void GET_stats는_연속_작성일과_최장_연속과_오늘_공부_시간을_반환한다() throws Exception {
-        given(studyLogService.findStats(1L)).willReturn(new StudyStatsResponse(3, 21, 5, 90));
+        given(studyLogService.findStats(1L)).willReturn(new StudyStatsResponse(3, 21, 5, 90, 34));
 
         mockMvc.perform(get("/api/me/study-logs/stats").header("Authorization", BEARER))
                 .andExpect(status().isOk())

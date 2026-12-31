@@ -81,14 +81,15 @@ public class StudyLogService {
         LocalDate today = findToday();
         YearMonth month = YearMonth.from(today);
 
-        StudyStreak streak = new StudyStreak(studyLogRepository.findStudyDatesByUserId(userId));
+        List<LocalDate> writtenDates = studyLogRepository.findStudyDatesByUserId(userId);
+        StudyStreak streak = new StudyStreak(writtenDates);
         StudyLogs todayLogs = new StudyLogs(studyLogRepository
                 .findInPeriod(userId, today, today));
         long monthWrittenDays = studyLogRepository
                 .countStudyDatesBetween(userId, month.atDay(1), month.atEndOfMonth());
 
         return new StudyStatsResponse(streak.calculateCurrent(today), streak.calculateLongest(),
-                (int) monthWrittenDays, todayLogs.calculateMinutesOn(today));
+                (int) monthWrittenDays, todayLogs.calculateMinutesOn(today), writtenDates.size());
     }
 
     private StudyLog findOrThrow(Long userId, Long id) {
