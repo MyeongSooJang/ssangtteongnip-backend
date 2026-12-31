@@ -62,7 +62,8 @@ public class JobApplication {
     // 마감일 + 1달이 지나 자동으로 불합격이 된 시점. 직접 불합격 처리했거나 불합격이 아니면 null이다.
     private LocalDateTime autoRejectedAt;
 
-    // 서류 통과(면접 일정이나 면접 기록이 처음 등록된) 시점. 이후 불합격이 되어도 유지되며, 서류 탈락이면 null이다.
+    // 서류 통과(면접 일정·면접 기록이 처음 등록됐거나 사용자가 직접 표시한) 시점.
+    // 이후 불합격이 되어도 유지되며, 서류 탈락이면 null이다.
     private LocalDateTime documentPassedAt;
 
     @Column(updatable = false)
@@ -182,8 +183,23 @@ public class JobApplication {
     public void startInterview(LocalDateTime now) {
         if (this.status.canChangeStatus(JobApplicationStatus.INTERVIEW)) {
             this.status = JobApplicationStatus.INTERVIEW;
+            passDocument(now);
+        }
+    }
+
+    // 서류 통과를 기록한다. 상태는 바꾸지 않으므로 이미 불합격한 지원에도 쓸 수 있다. 이미 통과했으면 처음 시점을 유지한다.
+    public void passDocument(LocalDateTime now) {
+        if (!isDocumentPassed()) {
             this.documentPassedAt = now;
         }
+    }
+
+    // 잘못 표시한 서류 통과를 지운다. 면접 중이거나 합격한 지원은 서류를 통과한 것이 분명해 지울 수 없다.
+    public void cancelDocumentPass() {
+        if (status.isAfterDocumentPass()) {
+            throw new BusinessException(ErrorCode.DOCUMENT_PASS_NOT_CANCELABLE);
+        }
+        this.documentPassedAt = null;
     }
 
     // 최종 합격. 면접 중인 지원만 합격할 수 있다.
@@ -198,7 +214,7 @@ public class JobApplication {
         this.status = JobApplicationStatus.REJECTED;
     }
 
-    // 서류 제출 상태로 마감일의 한 달 뒤 날짜가 지난 지원을 자동 불합격으로 바꾼다.
+    // 서류 통과 기록 없이 서류 제출 상태로 마감일의 한 달 뒤 날짜가 지난 지원을 자동 불합격으로 바꾼다.
     // 바꿨으면 true, 대상이 아니면 아무것도 바꾸지 않고 false를 돌려준다.
     public boolean rejectIfDeadlineExpired(LocalDateTime now) {
         if (!isDeadlineExpired(now.toLocalDate())) {
@@ -211,6 +227,7 @@ public class JobApplication {
 
     private boolean isDeadlineExpired(LocalDate today) {
         return status == JobApplicationStatus.RESUME_SUBMITTED
+                && !isDocumentPassed()
                 && deadline != null
                 && today.isAfter(deadline.plusMonths(1));
     }

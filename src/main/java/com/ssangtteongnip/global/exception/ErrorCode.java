@@ -16,6 +16,7 @@ public enum ErrorCode {
     REVIEW_NOT_FOUND(HttpStatus.NOT_FOUND, "후기를 찾을 수 없습니다."),
     INTERVIEW_SCHEDULE_REQUIRED(HttpStatus.BAD_REQUEST, "면접 일정(일시, 장소)을 등록해야 면접 단계로 전환됩니다."),
     INVALID_STATUS_TRANSITION(HttpStatus.BAD_REQUEST, "유효하지 않은 상태 전이입니다."),
+    DOCUMENT_PASS_NOT_CANCELABLE(HttpStatus.BAD_REQUEST, "면접 중이거나 합격한 지원은 서류 통과를 취소할 수 없습니다."),
     COMPANY_ALREADY_EXISTS(HttpStatus.CONFLICT, "이미 등록된 회사입니다."),
     INVALID_RATING(HttpStatus.BAD_REQUEST, "평점은 1~5 사이여야 합니다."),
     INVALID_DIFFICULTY(HttpStatus.BAD_REQUEST, "난이도는 1~5 사이여야 합니다."),

@@ -83,7 +83,7 @@ erDiagram
         date applied_date
         varchar job_site "JobSite, 선택"
         varchar posting_key "공고를 읽은 사이트:공고 번호, 직접 입력하고 공고를 연결하지 않은 지원은 null. (user_id, posting_key) 유니크 제약 uk_applications_posting"
-        timestamp document_passed_at "서류 통과(면접 일정 최초 등록) 시점, 서류 탈락이면 null"
+        timestamp document_passed_at "서류 통과(면접 일정·기록 최초 등록 또는 직접 표시) 시점, 서류 탈락이면 null"
         date deadline "공고 마감일, 선택. 비어 있으면 자동 불합격 대상이 아니다"
         varchar resume_view "ResumeView, 기본 NOT_VIEWED"
         timestamp auto_rejected_at "마감일 + 1달 경과로 자동 불합격된 시점, 아니면 null"

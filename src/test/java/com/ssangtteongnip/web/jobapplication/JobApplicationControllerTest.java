@@ -447,4 +447,43 @@ class JobApplicationControllerTest {
                 .andExpect(status().isConflict())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("POSTING_NOT_LINKABLE")));
     }
+
+    @Test
+    void 서류_통과를_표시하면_200과_통과_시점을_반환한다() throws Exception {
+        JobApplication app = sampleApplication();
+        app.passDocument(LocalDateTime.of(2026, 11, 5, 10, 0));
+        given(jobApplicationService.passDocument(1L, 1L)).willReturn(JobApplicationResponse.convert(app));
+
+        mockMvc.perform(post("/api/applications/1/document-pass").header("Authorization", BEARER))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.documentPassedAt").value("2026-11-05T10:00:00"));
+    }
+
+    @Test
+    void 서류_통과를_취소하면_200과_지원_건을_반환한다() throws Exception {
+        given(jobApplicationService.cancelDocumentPass(1L, 1L))
+                .willReturn(JobApplicationResponse.convert(sampleApplication()));
+
+        mockMvc.perform(delete("/api/applications/1/document-pass").header("Authorization", BEARER))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.position").value("백엔드 개발자"));
+    }
+
+    @Test
+    void 취소할_수_없는_서류_통과면_400을_반환한다() throws Exception {
+        given(jobApplicationService.cancelDocumentPass(1L, 1L))
+                .willThrow(new BusinessException(ErrorCode.DOCUMENT_PASS_NOT_CANCELABLE));
+
+        mockMvc.perform(delete("/api/applications/1/document-pass").header("Authorization", BEARER))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("DOCUMENT_PASS_NOT_CANCELABLE"));
+    }
+
+    @Test
+    void 토큰이_없으면_서류_통과_표시는_401을_반환한다() throws Exception {
+        mockMvc.perform(post("/api/applications/1/document-pass"))
+                .andExpect(status().isUnauthorized());
+    }
 }
