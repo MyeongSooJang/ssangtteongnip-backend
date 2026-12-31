@@ -75,7 +75,7 @@ class JobApplicationRepositoryTest {
     }
 
     @Test
-    void 서류_제출_상태이고_마감일이_있는_지원만_조회한다() {
+    void 서류_제출_상태인_지원만_마감일과_상관없이_조회한다() {
         save("대기 중", DEADLINE);
         save(OTHER_USER_ID, "다른 사용자의 대기 중", DEADLINE, ResumeView.NOT_VIEWED);
         save("마감일 없음", null);
@@ -86,9 +86,9 @@ class JobApplicationRepositoryTest {
         em.flush();
         em.clear();
 
-        List<JobApplication> found = jobApplicationRepository.findPendingWithDeadline();
+        List<JobApplication> found = jobApplicationRepository.findPending();
 
-        assertThat(found).extracting(JobApplication::getPosition).containsExactlyInAnyOrder("대기 중", "다른 사용자의 대기 중");
+        assertThat(found).extracting(JobApplication::getPosition).containsExactlyInAnyOrder("대기 중", "다른 사용자의 대기 중", "마감일 없음");
     }
 
     @Test

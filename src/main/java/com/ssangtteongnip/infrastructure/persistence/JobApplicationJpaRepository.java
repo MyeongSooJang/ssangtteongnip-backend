@@ -26,9 +26,8 @@ public interface JobApplicationJpaRepository extends JpaRepository<JobApplicatio
     @Query("""
             select a from JobApplication a
             where a.status = RESUME_SUBMITTED
-              and a.deadline is not null
             """)
-    List<JobApplication> findPendingWithDeadline();
+    List<JobApplication> findPending();
 
     @Override
     @Modifying(flushAutomatically = true, clearAutomatically = true)

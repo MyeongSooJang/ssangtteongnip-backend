@@ -155,10 +155,10 @@ class JobApplicationServiceTest {
     }
 
     @Test
-    void 마감일_한_달이_지난_지원만_불합격으로_바꾸고_바꾼_건_수를_돌려준다() {
+    void 기한이_지난_지원만_불합격으로_바꾸고_바꾼_건_수를_돌려준다() {
         JobApplication expired = applicationWithDeadline(LocalDate.of(2026, 10, 10));
         JobApplication waiting = applicationWithDeadline(LocalDate.of(2026, 10, 20));
-        given(jobApplicationRepository.findPendingWithDeadline()).willReturn(List.of(expired, waiting));
+        given(jobApplicationRepository.findPending()).willReturn(List.of(expired, waiting));
 
         int rejected = jobApplicationService.rejectExpiredApplications(LocalDateTime.of(2026, 11, 11, 7, 0));
 
@@ -170,7 +170,7 @@ class JobApplicationServiceTest {
 
     @Test
     void 자동_불합격_대상이_없으면_0건을_돌려준다() {
-        given(jobApplicationRepository.findPendingWithDeadline()).willReturn(List.of());
+        given(jobApplicationRepository.findPending()).willReturn(List.of());
 
         int rejected = jobApplicationService.rejectExpiredApplications(LocalDateTime.of(2026, 11, 11, 7, 0));
 

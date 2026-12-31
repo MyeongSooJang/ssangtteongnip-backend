@@ -284,7 +284,7 @@ class JobApplicationTest {
     void 마감일의_한_달_뒤_당일까지는_자동_불합격되지_않는다() {
         JobApplication app = applicationWithDeadline(DEADLINE);
 
-        boolean rejected = app.rejectIfDeadlineExpired(LocalDateTime.of(2026, 11, 10, 23, 59));
+        boolean rejected = app.rejectIfExpired(LocalDateTime.of(2026, 11, 10, 23, 59));
 
         assertThat(rejected).isFalse();
         assertThat(app.getStatus()).isEqualTo(JobApplicationStatus.RESUME_SUBMITTED);
@@ -296,7 +296,7 @@ class JobApplicationTest {
         JobApplication app = applicationWithDeadline(DEADLINE);
         LocalDateTime now = LocalDateTime.of(2026, 11, 11, 7, 0);
 
-        boolean rejected = app.rejectIfDeadlineExpired(now);
+        boolean rejected = app.rejectIfExpired(now);
 
         assertThat(rejected).isTrue();
         assertThat(app.getStatus()).isEqualTo(JobApplicationStatus.REJECTED);
@@ -307,7 +307,7 @@ class JobApplicationTest {
     void 마감일이_월말이면_다음_달_말일까지는_자동_불합격되지_않는다() {
         JobApplication app = applicationWithDeadline(LocalDate.of(2026, 1, 31));
 
-        boolean rejected = app.rejectIfDeadlineExpired(LocalDateTime.of(2026, 2, 28, 7, 0));
+        boolean rejected = app.rejectIfExpired(LocalDateTime.of(2026, 2, 28, 7, 0));
 
         assertThat(rejected).isFalse();
     }
@@ -316,16 +316,50 @@ class JobApplicationTest {
     void 마감일이_월말이면_다음_달_말일의_다음_날부터_자동_불합격된다() {
         JobApplication app = applicationWithDeadline(LocalDate.of(2026, 1, 31));
 
-        boolean rejected = app.rejectIfDeadlineExpired(LocalDateTime.of(2026, 3, 1, 7, 0));
+        boolean rejected = app.rejectIfExpired(LocalDateTime.of(2026, 3, 1, 7, 0));
 
         assertThat(rejected).isTrue();
     }
 
     @Test
-    void 마감일이_없는_지원은_자동_불합격되지_않는다() {
+    void 마감일이_없으면_지원일의_한_달_뒤_당일까지는_자동_불합격되지_않는다() {
         JobApplication app = applicationInResumeSubmitted();
 
-        boolean rejected = app.rejectIfDeadlineExpired(LocalDateTime.of(2027, 1, 1, 7, 0));
+        boolean rejected = app.rejectIfExpired(LocalDateTime.of(2026, 12, 1, 23, 59));
+
+        assertThat(rejected).isFalse();
+        assertThat(app.getStatus()).isEqualTo(JobApplicationStatus.RESUME_SUBMITTED);
+        assertThat(app.getAutoRejectedAt()).isNull();
+    }
+
+    @Test
+    void 마감일이_없으면_지원일의_한_달_뒤_다음_날부터_자동_불합격되고_시각이_기록된다() {
+        JobApplication app = applicationInResumeSubmitted();
+        LocalDateTime now = LocalDateTime.of(2026, 12, 2, 7, 0);
+
+        boolean rejected = app.rejectIfExpired(now);
+
+        assertThat(rejected).isTrue();
+        assertThat(app.getStatus()).isEqualTo(JobApplicationStatus.REJECTED);
+        assertThat(app.getAutoRejectedAt()).isEqualTo(now);
+    }
+
+    @Test
+    void 지원일에서_한_달이_지나도_마감일_기준으로_기한이_남았으면_자동_불합격되지_않는다() {
+        JobApplication app = applicationWithDeadline(LocalDate.of(2026, 10, 31));
+
+        boolean rejected = app.rejectIfExpired(LocalDateTime.of(2026, 11, 15, 7, 0));
+
+        assertThat(rejected).isFalse();
+        assertThat(app.getStatus()).isEqualTo(JobApplicationStatus.RESUME_SUBMITTED);
+    }
+
+    @Test
+    void 마감일과_지원일을_모두_모르는_지원은_자동_불합격되지_않는다() {
+        Company company = Company.create("카카오", "IT", "https://kakao.com");
+        JobApplication app = JobApplication.create(OWNER_ID, company, "백엔드 개발자", null);
+
+        boolean rejected = app.rejectIfExpired(LocalDateTime.of(2027, 1, 1, 7, 0));
 
         assertThat(rejected).isFalse();
         assertThat(app.getStatus()).isEqualTo(JobApplicationStatus.RESUME_SUBMITTED);
@@ -336,7 +370,7 @@ class JobApplicationTest {
         JobApplication app = applicationWithDeadline(DEADLINE);
         app.startInterview(PASSED_AT);
 
-        boolean rejected = app.rejectIfDeadlineExpired(LocalDateTime.of(2026, 12, 1, 7, 0));
+        boolean rejected = app.rejectIfExpired(LocalDateTime.of(2026, 12, 1, 7, 0));
 
         assertThat(rejected).isFalse();
         assertThat(app.getStatus()).isEqualTo(JobApplicationStatus.INTERVIEW);
@@ -347,7 +381,7 @@ class JobApplicationTest {
         JobApplication app = applicationWithDeadline(DEADLINE);
         app.reject();
 
-        boolean rejected = app.rejectIfDeadlineExpired(LocalDateTime.of(2026, 12, 1, 7, 0));
+        boolean rejected = app.rejectIfExpired(LocalDateTime.of(2026, 12, 1, 7, 0));
 
         assertThat(rejected).isFalse();
         assertThat(app.getAutoRejectedAt()).isNull();
@@ -366,7 +400,7 @@ class JobApplicationTest {
     void 자동_불합격은_서류_통과로_기록되지_않는다() {
         JobApplication app = applicationWithDeadline(DEADLINE);
 
-        app.rejectIfDeadlineExpired(LocalDateTime.of(2026, 11, 11, 7, 0));
+        app.rejectIfExpired(LocalDateTime.of(2026, 11, 11, 7, 0));
 
         assertThat(app.isDocumentPassed()).isFalse();
     }
@@ -408,7 +442,7 @@ class JobApplicationTest {
         JobApplication app = applicationWithDeadline(DEADLINE);
         app.passDocument(PASSED_AT);
 
-        boolean rejected = app.rejectIfDeadlineExpired(LocalDateTime.of(2026, 12, 1, 7, 0));
+        boolean rejected = app.rejectIfExpired(LocalDateTime.of(2026, 12, 1, 7, 0));
 
         assertThat(rejected).isFalse();
         assertThat(app.getStatus()).isEqualTo(JobApplicationStatus.RESUME_SUBMITTED);
