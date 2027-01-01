@@ -28,7 +28,8 @@ spring:
         enabled: false
   servlet:
     multipart:
-      max-file-size: 5MB
+      # 가장 큰 한도인 프로필 파일(10MB)에 맞춘다. 나머지 파일의 5MB 한도는 각 도메인이 검사한다.
+      max-file-size: 10MB
       # 게시글 이미지 5장(장당 5MB)과 제목·내용 필드를 한 요청에 받는다.
       max-request-size: 26MB
 

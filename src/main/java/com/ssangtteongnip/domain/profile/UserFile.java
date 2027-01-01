@@ -20,7 +20,7 @@ import java.util.UUID;
 public class UserFile {
 
     public static final int MAX_FILES_PER_USER = 20;
-    public static final int MAX_SIZE_BYTES = 5 * 1024 * 1024;
+    public static final int MAX_SIZE_BYTES = 10 * 1024 * 1024;
     private static final String DEFAULT_FILE_NAME = "file.pdf";
     private static final String CONTENT_TYPE = "application/pdf";
     private static final byte[] PDF_MAGIC = "%PDF-".getBytes(StandardCharsets.US_ASCII);

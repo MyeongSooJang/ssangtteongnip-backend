@@ -126,15 +126,15 @@ class UserFileTest {
     }
 
     @Test
-    void 크기가_정확히_5MB인_파일은_올릴_수_있다() {
-        UserFile file = upload(FileType.RESUME, "a.pdf", pdfOfSize(UserFile.MAX_SIZE_BYTES));
+    void 크기가_정확히_10MB인_파일은_올릴_수_있다() {
+        UserFile file = upload(FileType.RESUME, "a.pdf", pdfOfSize(10 * 1024 * 1024));
 
-        assertThat(file.getSizeBytes()).isEqualTo(UserFile.MAX_SIZE_BYTES);
+        assertThat(file.getSizeBytes()).isEqualTo(10 * 1024 * 1024);
     }
 
     @Test
-    void 크기가_5MB를_초과하면_올릴_수_없다() {
-        byte[] tooLarge = pdfOfSize(UserFile.MAX_SIZE_BYTES + 1);
+    void 크기가_10MB를_초과하면_올릴_수_없다() {
+        byte[] tooLarge = pdfOfSize(10 * 1024 * 1024 + 1);
 
         assertErrorCode(() -> upload(FileType.RESUME, "a.pdf", tooLarge), ErrorCode.FILE_TOO_LARGE);
     }
