@@ -8,6 +8,7 @@ public interface ReviewRepository {
     Optional<Review> findById(Long id);
     List<Review> findByApplicationUserId(Long userId);
     boolean existsByApplicationId(Long applicationId);
+    void deleteByApplicationId(Long applicationId);
 
     List<Review> findNewestRatedReviews(Long companyId);
     List<CompanyReviewRating> findRatings();

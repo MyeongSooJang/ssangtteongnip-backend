@@ -8,12 +8,15 @@ import com.ssangtteongnip.application.service.request.JobApplicationRequest;
 import com.ssangtteongnip.application.service.request.PostingApplicationRequest;
 import com.ssangtteongnip.application.service.request.PostingLinkRequest;
 import com.ssangtteongnip.domain.company.Company;
+import com.ssangtteongnip.domain.interview.InterviewRepository;
 import com.ssangtteongnip.domain.jobapplication.JobApplication;
 import com.ssangtteongnip.domain.jobapplication.JobApplicationRepository;
 import com.ssangtteongnip.domain.jobapplication.JobApplicationStatus;
 import com.ssangtteongnip.domain.jobapplication.JobSite;
 import com.ssangtteongnip.domain.jobapplication.JobSiteStatistics;
 import com.ssangtteongnip.domain.jobapplication.ResumeView;
+import com.ssangtteongnip.domain.review.ReviewRepository;
+import com.ssangtteongnip.domain.schedule.ScheduleRepository;
 import com.ssangtteongnip.global.exception.ErrorCode;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -35,7 +38,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 @ExtendWith(MockitoExtension.class)
 class JobApplicationServiceTest {
@@ -47,13 +52,17 @@ class JobApplicationServiceTest {
     private static final LocalDateTime NOW = LocalDateTime.of(2026, 11, 5, 10, 0);
 
     @Mock JobApplicationRepository jobApplicationRepository;
+    @Mock ScheduleRepository scheduleRepository;
+    @Mock ReviewRepository reviewRepository;
+    @Mock InterviewRepository interviewRepository;
     @Mock CompanyService companyService;
     private JobApplicationService jobApplicationService;
 
     @BeforeEach
     void setUp() {
         Clock clock = Clock.fixed(NOW.atZone(SEOUL).toInstant(), SEOUL);
-        jobApplicationService = new JobApplicationService(jobApplicationRepository, companyService, clock);
+        jobApplicationService = new JobApplicationService(jobApplicationRepository, scheduleRepository,
+                reviewRepository, interviewRepository, companyService, clock);
     }
 
     private JobApplication application() {
@@ -65,6 +74,18 @@ class JobApplicationServiceTest {
         Company company = Company.create("카카오", "IT", "https://kakao.com");
         return JobApplication.create(OWNER_ID, company, "백엔드 개발자", LocalDate.of(2026, 10, 1),
                 JobSite.SARAMIN, deadline, ResumeView.NOT_VIEWED);
+    }
+
+    @Test
+    void 다른_사용자의_지원_건은_삭제할_수_없고_딸린_기록도_지우지_않는다() {
+        JobApplication application = application();
+        given(jobApplicationRepository.findById(APPLICATION_ID)).willReturn(Optional.of(application));
+
+        assertErrorCode(() -> jobApplicationService.delete(OTHER_USER_ID, APPLICATION_ID),
+                ErrorCode.APPLICATION_NOT_FOUND);
+
+        verify(jobApplicationRepository, never()).delete(application);
+        verifyNoInteractions(scheduleRepository, reviewRepository, interviewRepository);
     }
 
     @Test

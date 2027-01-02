@@ -70,6 +70,12 @@ public class JobApplicationController {
         return ApiResponse.ok(jobApplicationService.findDetail(userId, id));
     }
 
+    @DeleteMapping("/{id}")
+    public ApiResponse<Void> delete(@AuthenticationPrincipal Long userId, @PathVariable Long id) {
+        jobApplicationService.delete(userId, id);
+        return ApiResponse.ok();
+    }
+
     @PatchMapping("/{id}/job-site")
     public ApiResponse<JobApplicationResponse> changeJobSite(@AuthenticationPrincipal Long userId,
                                                      @PathVariable Long id,

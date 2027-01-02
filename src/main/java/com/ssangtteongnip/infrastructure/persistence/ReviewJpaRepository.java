@@ -13,6 +13,8 @@ import java.util.Optional;
 public interface ReviewJpaRepository extends JpaRepository<Review, Long>, ReviewRepository {
     boolean existsByApplicationId(Long applicationId);
 
+    void deleteByApplicationId(Long applicationId);
+
     List<Review> findByApplicationUserId(Long userId);
 
     @Override
