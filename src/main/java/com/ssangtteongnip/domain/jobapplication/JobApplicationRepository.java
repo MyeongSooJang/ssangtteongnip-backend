@@ -6,6 +6,7 @@ import java.util.Optional;
 public interface JobApplicationRepository {
     JobApplication save(JobApplication application);
     Optional<JobApplication> findById(Long id);
+    void delete(JobApplication application);
 
     // 사용자의 지원 건 중 status인 것을 조회한다. status가 null이면 상태를 가리지 않고 모두 조회한다. 정렬은 보장하지 않는다.
     List<JobApplication> findFilteredByStatus(Long userId, JobApplicationStatus status);

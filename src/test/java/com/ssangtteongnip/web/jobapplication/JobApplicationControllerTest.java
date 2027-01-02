@@ -33,6 +33,7 @@ import java.util.Map;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -100,6 +101,30 @@ class JobApplicationControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+    }
+
+    @Test
+    void 지원_건을_삭제하면_200을_반환한다() throws Exception {
+        mockMvc.perform(delete("/api/applications/7").header("Authorization", BEARER))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true));
+
+        verify(jobApplicationService).delete(1L, 7L);
+    }
+
+    @Test
+    void 없는_지원_건을_삭제하면_404를_반환한다() throws Exception {
+        willThrow(new BusinessException(ErrorCode.APPLICATION_NOT_FOUND)).given(jobApplicationService).delete(1L, 7L);
+
+        mockMvc.perform(delete("/api/applications/7").header("Authorization", BEARER))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("APPLICATION_NOT_FOUND"));
+    }
+
+    @Test
+    void 토큰이_없으면_지원_건_삭제는_401을_반환한다() throws Exception {
+        mockMvc.perform(delete("/api/applications/7"))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test

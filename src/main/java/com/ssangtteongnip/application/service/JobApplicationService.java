@@ -8,6 +8,7 @@ import com.ssangtteongnip.application.service.request.JobApplicationRequest;
 import com.ssangtteongnip.application.service.request.PostingApplicationRequest;
 import com.ssangtteongnip.application.service.request.PostingLinkRequest;
 import com.ssangtteongnip.domain.company.Company;
+import com.ssangtteongnip.domain.interview.InterviewRepository;
 import com.ssangtteongnip.domain.jobapplication.AppliedPosting;
 import com.ssangtteongnip.domain.jobapplication.JobApplication;
 import com.ssangtteongnip.domain.jobapplication.JobApplicationRepository;
@@ -15,6 +16,8 @@ import com.ssangtteongnip.domain.jobapplication.JobApplicationStatus;
 import com.ssangtteongnip.domain.jobapplication.JobSite;
 import com.ssangtteongnip.domain.jobapplication.RegisteredApplications;
 import com.ssangtteongnip.domain.jobapplication.ResumeView;
+import com.ssangtteongnip.domain.review.ReviewRepository;
+import com.ssangtteongnip.domain.schedule.ScheduleRepository;
 import com.ssangtteongnip.global.exception.BusinessException;
 import com.ssangtteongnip.global.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
@@ -36,6 +39,9 @@ import java.util.function.Supplier;
 public class JobApplicationService {
 
     private final JobApplicationRepository jobApplicationRepository;
+    private final ScheduleRepository scheduleRepository;
+    private final ReviewRepository reviewRepository;
+    private final InterviewRepository interviewRepository;
     private final CompanyService companyService;
     private final Clock clock;
 
@@ -164,6 +170,16 @@ public class JobApplicationService {
         JobApplication application = findById(userId, id);
         application.cancelDocumentPass();
         return JobApplicationResponse.convert(application);
+    }
+
+    // 지원에 딸린 일정, 후기, 면접 기록도 함께 지운다. 회사는 다른 사용자와 함께 쓰므로 남긴다.
+    @Transactional
+    public void delete(Long userId, Long id) {
+        JobApplication application = findById(userId, id);
+        scheduleRepository.deleteByApplicationId(id);
+        reviewRepository.deleteByApplicationId(id);
+        interviewRepository.deleteByApplicationId(id);
+        jobApplicationRepository.delete(application);
     }
 
     // 마감일(없으면 지원일) + 1달이 지난 서류 제출 건을 불합격으로 바꾸고, 바꾼 건 수를 돌려준다.

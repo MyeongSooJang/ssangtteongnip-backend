@@ -8,4 +8,6 @@ import java.util.List;
 
 public interface InterviewJpaRepository extends JpaRepository<Interview, Long>, InterviewRepository {
     List<Interview> findByApplicationId(Long applicationId);
+
+    void deleteByApplicationId(Long applicationId);
 }

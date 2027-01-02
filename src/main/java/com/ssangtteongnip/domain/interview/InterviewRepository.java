@@ -7,4 +7,5 @@ public interface InterviewRepository {
     Interview save(Interview interview);
     Optional<Interview> findById(Long id);
     List<Interview> findByApplicationId(Long applicationId);
+    void deleteByApplicationId(Long applicationId);
 }
