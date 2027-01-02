@@ -95,6 +95,13 @@ public class CompanyService {
         return CompanyResponse.attachRating(company, rating);
     }
 
+    // 회사는 모든 사용자가 함께 쓰므로 바꾼 업종은 모두에게 보인다.
+    @Transactional
+    public CompanyResponse changeIndustry(Long id, String industry) {
+        findById(id).changeIndustry(industry);
+        return findDetail(id);
+    }
+
     public List<CompanyReviewResponse> findReviews(Long id) {
         findById(id);
         return reviewRepository.findNewestRatedReviews(id).stream()

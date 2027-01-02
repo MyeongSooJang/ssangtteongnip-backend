@@ -121,6 +121,35 @@ class CompanyControllerTest {
     }
 
     @Test
+    void 업종을_수정하면_바뀐_회사를_반환한다() throws Exception {
+        given(companyService.changeIndustry(1L, "IT")).willReturn(companyResponse("카카오", 0, null));
+
+        mockMvc.perform(patch("/api/companies/1/industry")
+                        .header("Authorization", BEARER)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"industry\": \"IT\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.industry").value("IT"));
+    }
+
+    @Test
+    void 업종이_255자를_넘으면_400을_반환한다() throws Exception {
+        mockMvc.perform(patch("/api/companies/1/industry")
+                        .header("Authorization", BEARER)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"industry\": \"" + "a".repeat(256) + "\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void 업종_수정은_토큰이_없으면_401을_반환한다() throws Exception {
+        mockMvc.perform(patch("/api/companies/1/industry")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"industry\": \"IT\"}"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void GET_companies_id_회사를_단건_조회한다() throws Exception {
         given(companyService.findDetail(1L)).willReturn(companyResponse("카카오", 3, 4.0));
 

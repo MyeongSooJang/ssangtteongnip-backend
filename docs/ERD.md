@@ -61,7 +61,7 @@ erDiagram
         bigint id PK
         varchar name UK
         varchar name_key UK "표기를 뺀 이름, 유니크 제약 uk_companies_name_key, 도입 전 행은 null"
-        varchar industry
+        varchar industry "업종명 또는 무엇을 하는 회사인지 적은 설명"
         varchar website
         timestamp created_at
         timestamp updated_at
@@ -198,7 +198,7 @@ erDiagram
 - `profiles`는 `PersonalInfo`(@Embeddable)가 같은 테이블에 펼쳐진 구조다.
 - `review_questions`는 `Review.questions`(@ElementCollection)의 컬렉션 테이블이고, `question_order`는 @OrderColumn이다.
 - `company_directory`는 국민연금 가입 사업장 목록을 담은 회사 검색용 카탈로그다. `scripts/build_company_directory.py`가 만든 SQL로 적재하며, 부분 일치 검색용 pg_trgm 인덱스도 그 SQL이 만든다. `companies`와 FK 없이 분리되어 있고, 법인 형태·공백·기호·대소문자만 다른 이름은 같은 회사로 본다.
-- DART 목록을 담던 `company_catalog`는 더 이상 쓰지 않는다. 운영 DB에서는 배포를 확인한 뒤 직접 삭제한다.
+- DART 목록을 담던 `company_catalog`는 2026-12-29에 운영 DB에서 삭제했다.
 - `companies.name_key`는 컬럼 추가만이라 `ddl-auto: update`로 반영된다. 유니크 제약이 실제로 생겼는지는 배포 뒤에 확인한다.
 - 마이그레이션 도구가 없고 `ddl-auto: update`는 컬럼 추가만 하므로, 변경 사항은 운영 DB에 DDL로 직접 반영해야 할 수 있다.
 - `user_files.user_id`는 유니크가 아니다. 사용자당 최대 개수는 `UserFile.MAX_FILES_PER_USER`이고, 업로드 시 사용자 행을 잠근 뒤 개수를 확인해 지킨다.
